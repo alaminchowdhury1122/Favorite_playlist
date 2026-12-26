@@ -97,6 +97,30 @@ main{padding:8px 0;min-width:0}
 @media(max-width:720px){.layout{grid-template-columns:1fr}.player-dock{position:sticky;top:auto;bottom:10px;z-index:5;order:2}.song-list{max-height:none}.playlist-tools{margin-left:0}}
 @media(max-width:430px){.layout{padding:10px}.playlist-panel{padding:12px}.song{grid-template-columns:auto auto;justify-content:start}.song-main{grid-template-columns:42px minmax(0,1fr);gap:8px}.thumb{width:42px;height:42px}.action-menu button{padding:7px 9px}.player-dock{padding:12px}}
 </style>
+<style id="v4">
+body{color:#f5f8ff;background:#101830!important;min-height:100vh}
+body[data-wall="0"]{background:radial-gradient(circle at 70% 75%,#ffd07a 0 8%,transparent 30%),linear-gradient(160deg,#2b1b55,#a2416b 55%,#f08a5d) fixed!important}
+body[data-wall="1"]{background:radial-gradient(circle at 80% 18%,#e8f4ff 0 4%,transparent 14%),linear-gradient(180deg,#071a3a,#0e5a7a 60%,#19a7a0) fixed!important}
+body[data-wall="2"]{background:radial-gradient(ellipse at 20% 100%,#0b2a1c 0 30%,transparent 55%),linear-gradient(150deg,#16323a,#2f6b4f 55%,#b7c77a) fixed!important}
+body[data-wall="3"]{background:radial-gradient(ellipse at 30% 25%,#35f0b0 0,transparent 45%),radial-gradient(ellipse at 75% 40%,#8a5cff 0,transparent 50%),linear-gradient(180deg,#050b1f,#122048) fixed!important}
+.layout{display:grid!important;grid-template-columns:340px minmax(0,1fr) 320px!important;grid-template-areas:"top top top" "list deck player";align-content:start;align-items:start;gap:20px!important;padding:24px!important;max-width:1500px;margin:auto;background:none!important}
+main{display:contents!important}
+.topbar{grid-area:top;display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0!important}.topbar .search{flex:1;min-width:200px}
+#playlistPage{grid-area:list;min-width:0}
+.deck{grid-area:deck}.player-dock{grid-area:player;order:0!important}
+.playlist-panel,.player-dock,.deck{background:rgba(10,16,36,.34)!important;border:1px solid rgba(255,255,255,.22)!important;border-radius:20px!important;backdrop-filter:blur(12px)}
+.song,.search input,.year-filter select{background:rgba(10,16,36,.38)!important;border-color:rgba(255,255,255,.2)!important}
+.btn.primary,.player-controls .main-btn{background:#7ee8d4!important;color:#06231e!important}
+.walls{display:flex;gap:8px}.walls button{width:40px;height:40px;border-radius:50%;border:1px solid #fff6;cursor:pointer}.walls button.on{border:3px solid #fff}
+.deck{position:sticky;top:20px;padding:20px;display:flex;justify-content:center}
+.deck svg{width:100%;max-width:580px;height:auto}
+#disc{transform-box:view-box;transform-origin:300px 300px;animation:vinyl 4s linear infinite;animation-play-state:paused}
+.deck.playing #disc{animation-play-state:running}
+@keyframes vinyl{to{transform:rotate(360deg)}}
+.player-controls{display:flex;justify-content:center;gap:12px;margin-top:12px}.player-controls button{width:48px;height:48px;border-radius:50%;border:1px solid #fff5;background:rgba(10,16,36,.5);color:#fff;cursor:pointer}
+@media(max-width:1100px){.layout{grid-template-columns:320px minmax(0,1fr)!important;grid-template-areas:"top top" "list player" "list deck"}.deck{position:static}}
+@media(max-width:720px){.layout{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"top" "player" "deck" "list"}}
+</style>
 </head>
 <body>
 <div class="layout">
@@ -111,6 +135,7 @@ main{padding:8px 0;min-width:0}
   <main>
     <div class="topbar">
       <div class="search"><input id="search" placeholder="Search your playlist..." aria-label="Search playlist"></div>
+      <div class="walls" id="walls"></div>
       <button class="btn primary" id="addBtn">＋ Add Music</button>
     </div>
 
@@ -146,13 +171,27 @@ main{padding:8px 0;min-width:0}
       </div>
     </section>
   </main>
-  <aside class="player-dock" id="playerDock" aria-label="Now playing">
+  <section class="deck" id="deck" aria-label="Gramophone">
+<svg viewBox="0 0 700 640" fill="none">
+<circle cx="300" cy="300" r="290" fill="#ffffff22"/>
+<g id="disc"><circle cx="300" cy="300" r="270" fill="#12100e" stroke="#4a443c" stroke-width="2"/><g id="grooves"></g>
+<path d="M110 220q60-110 170-130M450 450q50-50 66-120M160 430l74 52M360 120l92 40" stroke="#cfc6b4" stroke-opacity=".25"/>
+<circle cx="300" cy="300" r="100" fill="#c9a86a" stroke="#6d5430" stroke-width="3"/><circle cx="300" cy="300" r="90" stroke="#5a3d1c"/>
+<circle cx="260" cy="325" r="26" fill="#8a5a24" opacity=".2"/>
+<g fill="#3a2410" text-anchor="middle" font-family="Georgia,serif"><text x="300" y="242" font-size="15">AL AMIN RECORDS</text><text x="300" y="265" font-size="11">78 R.P.M.</text><text id="labelTitle" x="300" y="345" font-size="14">Select a song</text></g></g>
+<circle cx="300" cy="300" r="11" fill="#d8d2c6" stroke="#4b4338" stroke-width="4"/>
+<path d="M640 590C680 470 590 490 620 400C635 355 590 340 520 390" stroke="#3b3326" stroke-width="34" stroke-linecap="round"/>
+<path d="M640 590C680 470 590 490 620 400C635 355 590 340 520 390" stroke="#c9bd9e" stroke-width="24" stroke-linecap="round"/>
+<circle cx="640" cy="590" r="42" fill="#a99d82" stroke="#3b3326" stroke-width="6"/><circle cx="515" cy="393" r="42" fill="#c9bd9e" stroke="#3b3326" stroke-width="6"/><circle cx="515" cy="393" r="26" stroke="#4a4030" stroke-width="3" stroke-dasharray="4 7"/>
+</svg></section>
+<aside class="player-dock" id="playerDock" aria-label="Now playing">
     <div class="player-top">
       <div><span class="player-kicker">Now playing</span><h2 id="playerTitle">Select a song</h2></div>
       <div class="player-head-actions"><div class="record player-disc" id="playerDisc" aria-hidden="true"></div><button class="fullscreen-btn" id="fullscreenBtn" type="button" aria-label="Fullscreen player" title="Fullscreen">⛶</button></div>
     </div>
     <div class="player-stage" id="playerStage"><div class="player-placeholder"><strong>Your music, right here</strong>Choose a song from your playlist to start listening.</div></div>
     <p class="player-note" id="playerNote" role="status" aria-live="polite" hidden></p>
+    <div class="player-controls"><button type="button" id="prevBtn" aria-label="Previous">⏮</button><button type="button" class="main-btn" id="playBtn" aria-label="Play or pause">⏯</button><button type="button" id="nextBtn" aria-label="Next">⏭</button></div>
   </aside>
 </div>
 
@@ -162,9 +201,6 @@ main{padding:8px 0;min-width:0}
     <input type="hidden" id="songId">
     <div class="field"><label for="title">Song title</label><input id="title" required placeholder="Enter song title"></div>
     <div class="field"><label for="url">Music / video link</label><input id="url" type="url" required placeholder="Paste a YouTube, Spotify, SoundCloud, or direct media URL"></div>
-    <div class="field"><label for="platform">Platform</label><select id="platform"><option>Auto-detect</option><option>YouTube</option><option>Spotify</option><option>SoundCloud</option><option>Direct audio</option><option>Direct video</option><option>Other</option></select></div>
-    <div class="field"><label for="playbackMode">Playback mode</label><select id="playbackMode"><option value="audio">Audio · Gramophone</option><option value="video">Video · Embedded player</option></select></div>
-    <div class="field"><label for="art">Artwork URL (optional)</label><input id="art" type="url" placeholder="https://..."></div>
     <div class="field" id="addedDateField" hidden><label for="addedDate">Originally added</label><input id="addedDate" readonly></div>
     <div class="dialog-actions">
       <button type="button" class="btn danger" id="deleteInEditBtn" hidden>Delete Song</button>
@@ -208,7 +244,7 @@ function youtubeLink(url){
 }
 function platformFrom(url){if(youtubeLink(url))return'YouTube';if(/spotify\.com/i.test(url))return'Spotify';if(/soundcloud\.com/i.test(url))return'SoundCloud';if(/\.(mp3|wav|ogg|m4a|aac|flac)(\?|#|$)/i.test(url))return'Direct audio';if(/\.(mp4|webm|ogv)(\?|#|$)/i.test(url))return'Direct video';return'Other'}
 function fmtDate(value){const d=new Date(value);return Number.isNaN(d.getTime())?'Date unavailable':d.toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'})}
-function artwork(s){return s.art?`<img src="${esc(s.art)}" alt="">`:((s.preferredMode||s.kind)==='video'?'▶':'♫')}
+function artwork(s){const y=youtubeLink(s.url),img=s.art||(y&&y.videoId?`https://i.ytimg.com/vi/${y.videoId}/hqdefault.jpg`:'');return img?`<img src="${esc(img)}" alt="" style="width:100%;height:100%;object-fit:cover">`:((s.preferredMode||s.kind)==='video'?'▶':'♫')}
 function card(s){return `<article class="recent-card"><div class="art">${artwork(s)}</div><strong>${esc(s.title)}</strong><small>${esc(s.platform)} · Added ${fmtDate(s.added)}</small><button class="btn" onclick="openPlayer('${s.id}')">Play</button></article>`}
 function populateYears(){const sel=$('yearFilter'),selected=sel.value||'all';const years=new Set();songs.forEach(s=>{const y=new Date(s.added).getFullYear();if(!Number.isNaN(y))years.add(y)});const ordered=[...years].sort((a,b)=>b-a);sel.innerHTML='<option value="all">All years</option>'+ordered.map(y=>`<option value="${y}">${y}</option>`).join('');sel.value=ordered.includes(Number(selected))?selected:'all'}
 function render(){
@@ -226,12 +262,12 @@ function setPage(page){activePage=page;$('homePage').classList.toggle('active',p
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.page)));
 $('viewPlaylistBtn').onclick=()=>setPage('playlist');
 function addSong(){$('songForm').reset();$('songId').value='';$('dialogTitle').textContent='Add to My Playlist';$('deleteInEditBtn').hidden=true;$('addedDateField').hidden=true;$('songDialog').showModal()}
-function editSong(id){const s=songs.find(x=>x.id===id);if(!s)return;$('songId').value=s.id;$('title').value=s.title;$('url').value=s.url;$('platform').value=s.platform||'Auto-detect';$('playbackMode').value=s.preferredMode||s.kind||'audio';$('art').value=s.art||'';$('addedDate').value=fmtDate(s.added);$('addedDateField').hidden=false;$('deleteInEditBtn').hidden=false;$('dialogTitle').textContent='Edit Song Details';$('songDialog').showModal()}
+function editSong(id){const s=songs.find(x=>x.id===id);if(!s)return;$('songId').value=s.id;$('title').value=s.title;$('url').value=s.url;$('addedDate').value=fmtDate(s.added);$('addedDateField').hidden=false;$('deleteInEditBtn').hidden=false;$('dialogTitle').textContent='Edit Song Details';$('songDialog').showModal()}
 function deleteSong(id){const s=songs.find(x=>x.id===id);if(s&&confirm(`Delete “${s.title}” from My Playlist?`)){songs=songs.filter(x=>x.id!==id);$('songDialog').close();persist()}}
 $('deleteInEditBtn').onclick=()=>{const id=$('songId').value;if(id)deleteSong(id)};
 $('addBtn').onclick=addSong;$('cancelBtn').onclick=()=>$('songDialog').close();$('search').addEventListener('input',render);$('yearFilter').addEventListener('change',render);
 document.addEventListener('click',e=>{const activeMenu=e.target instanceof Element?e.target.closest('.song-menu'):null;document.querySelectorAll('.song-menu[open]').forEach(menu=>{if(menu!==activeMenu)menu.open=false})});
-$('songForm').addEventListener('submit',e=>{e.preventDefault();const id=$('songId').value,url=$('url').value.trim(),old=songs.find(s=>s.id===id),selected=$('platform').value,platform=selected==='Auto-detect'?platformFrom(url):selected;const s={id:id||uid(),title:$('title').value.trim(),url,platform,art:$('art').value.trim(),added:old?old.added:new Date().toISOString(),preferredMode:youtubeLink(url)?'video':$('playbackMode').value};if(old)songs=songs.map(x=>x.id===id?s:x);else songs.unshift(s);$('songDialog').close();persist();setPage('playlist')});
+$('songForm').addEventListener('submit',e=>{e.preventDefault();const id=$('songId').value,url=$('url').value.trim(),old=songs.find(s=>s.id===id),same=old&&old.url===url,platform=same?old.platform:platformFrom(url);const s={id:id||uid(),title:$('title').value.trim(),url,platform,art:same?old.art:'',added:old?old.added:new Date().toISOString(),preferredMode:youtubeLink(url)||platform==='Direct video'?'video':'audio'};if(old)songs=songs.map(x=>x.id===id?s:x);else songs.unshift(s);$('songDialog').close();persist();setPage('playlist')});
 function audioMode(s){
  const direct=/\.(mp3|wav|ogg|m4a|aac|flac)(\?|#|$)/i.test(s.url)||s.platform==='Direct audio';
  $('playerDisc').classList.remove('spin');
@@ -248,7 +284,7 @@ function videoMode(s){
  let src='';const youtube=youtubeLink(s.url);
  $('playerDisc').classList.add('spin');
  $('playerNote').hidden=true;
- if(youtube){const path=youtube.videoId?`embed/${encodeURIComponent(youtube.videoId)}`:'embed/videoseries';const params=new URLSearchParams({autoplay:'1',playsinline:'1'});if(youtube.playlistId&&!youtube.playlistId.startsWith('RD'))params.set('list',youtube.playlistId);src=`https://www.youtube-nocookie.com/${path}?${params}`}
+ if(youtube){const path=youtube.videoId?`embed/${encodeURIComponent(youtube.videoId)}`:'embed/videoseries';const params=new URLSearchParams({autoplay:'1',playsinline:'1',enablejsapi:'1'});if(youtube.playlistId&&!youtube.playlistId.startsWith('RD'))params.set('list',youtube.playlistId);src=`https://www.youtube-nocookie.com/${path}?${params}`}
  else if(/open\.spotify\.com\/(track|album|playlist|episode)/i.test(s.url))src=s.url.split('?')[0].replace('open.spotify.com/','open.spotify.com/embed/');
  else if(/soundcloud\.com\//i.test(s.url))src='https://w.soundcloud.com/player/?url='+encodeURIComponent(s.url)+'&auto_play=true';
  if(s.platform==='Direct video'||/\.(mp4|webm|ogv)(\?|#|$)/i.test(s.url))$('playerStage').innerHTML=`<div class="embed-frame"><video controls autoplay src="${esc(s.url)}"></video></div>`;
@@ -261,6 +297,37 @@ document.addEventListener('fullscreenchange',()=>{const active=!!document.fullsc
 // Reuse any saved collection from the previous prototype version, or seed ten demo entries on first use.
 if(!localStorage.getItem(KEY))localStorage.setItem(KEY,JSON.stringify(songs));
 populateYears();render();setPage('playlist');
+// gramophone, controls, wallpapers
+$('grooves').innerHTML=Array.from({length:37},(_,i)=>`<circle cx="300" cy="300" r="${112+i*4}" stroke="${i%3?'#1f1c1a':'#36312c'}"/>`).join('');
+const spin=on=>$('deck').classList.toggle('playing',on);
+let ytPlaying=false;
+function step(d){if(!songs.length)return;const i=songs.findIndex(s=>s.id===activeSongId);openPlayer(songs[i<0?0:(i+d+songs.length)%songs.length].id)}
+new MutationObserver(()=>{
+ const s=songs.find(x=>x.id===activeSongId),m=$('playerStage').querySelector('audio,video'),f=$('playerStage').querySelector('iframe');
+ if(s)$('labelTitle').textContent=s.title.length>22?s.title.slice(0,21)+'…':s.title;
+ spin(false);ytPlaying=false;
+ if(m){m.onplay=()=>spin(true);m.onpause=()=>spin(false);m.onended=()=>step(1)}
+ else if(f){if(f.src.includes('youtube'))f.onload=()=>f.contentWindow.postMessage('{"event":"listening"}','*');else spin(true)}
+}).observe($('playerStage'),{childList:true});
+addEventListener('message',e=>{
+ const f=$('playerStage').querySelector('iframe');if(!f||e.source!==f.contentWindow)return;
+ let d;try{d=JSON.parse(e.data)}catch(_){return}
+ const state=d.event==='onStateChange'?d.info:d.info&&d.info.playerState;
+ if(typeof state!=='number')return;
+ const was=ytPlaying;ytPlaying=state===1;spin(ytPlaying);
+ if(state===0&&was)step(1);
+});
+$('prevBtn').onclick=()=>step(-1);$('nextBtn').onclick=()=>step(1);
+$('playBtn').onclick=()=>{
+ const m=$('playerStage').querySelector('audio,video'),f=$('playerStage').querySelector('iframe');
+ if(m)m.paused?m.play():m.pause();
+ else if(f)f.contentWindow.postMessage(JSON.stringify({event:'command',func:ytPlaying?'pauseVideo':'playVideo',args:[]}),'*');
+ else step(1);
+};
+const wallNames=['Sunset','Ocean','Forest','Aurora'],wallColors=['#a2416b','#0e5a7a','#2f6b4f','#8a5cff'];
+function setWall(i){document.body.dataset.wall=i;localStorage.setItem('playlistWall',i);[...$('walls').children].forEach((b,n)=>b.classList.toggle('on',n===i))}
+wallNames.forEach((name,i)=>{const b=document.createElement('button');b.type='button';b.title=name;b.setAttribute('aria-label',name+' wallpaper');b.style.background=wallColors[i];b.onclick=()=>setWall(i);$('walls').appendChild(b)});
+setWall(Number(localStorage.getItem('playlistWall'))||0);
 </script>
 </body>
 </html>
