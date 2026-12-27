@@ -1,6 +1,6 @@
 # The Favourite Playlist of All Time 🎶
 
-A personal music playlist that runs in the browser, with a vintage gramophone record that spins while your song plays.
+A personal music playlist that runs in the browser, with a 3D old gramophone that comes to life while your song plays.
 
 **Live link:** https://alaminchowdhury1122.github.io/Favorite_playlist/
 
@@ -8,7 +8,8 @@ A personal music playlist that runs in the browser, with a vintage gramophone re
 
 - Add, edit and delete songs
 - Search, and filter by the year a song was added
-- Spinning gramophone record
+- 3D gramophone: the tonearm swings onto the record, the record spins, and the arm returns when the music stops
+- The current song's name on the record label
 - Previous, Play/Pause and Next buttons
 - Auto-play of the next song (YouTube, direct audio and direct video)
 - YouTube thumbnails as artwork
@@ -31,6 +32,13 @@ A personal music playlist that runs in the browser, with a vintage gramophone re
 2. Enter the song title and paste the link.
 3. Click **Save song**, then click the song to play it.
 
+## Files
+
+| File | Purpose |
+|---|---|
+| `index.html` | The whole app |
+| `old_gramophone.glb` | 3D gramophone model, kept in the same folder as `index.html` |
+
 ## Run it locally
 
 ```bash
@@ -39,11 +47,11 @@ cd Favorite_playlist
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000.
+Then open http://localhost:8000. Opening `index.html` by double-clicking will not load the 3D model.
 
 ## Tech
 
-HTML, CSS and plain JavaScript in a single `index.html`, with no build step. Hosted on GitHub Pages.
+HTML, CSS and JavaScript with [three.js](https://threejs.org/) (loaded from a CDN), with no build step. Hosted on GitHub Pages.
 
 ## Your data
 
@@ -55,6 +63,10 @@ Songs are saved in your browser's `localStorage`. They do not sync between devic
 - [ ] Shuffle and repeat
 - [ ] Sync across devices
 
+## Credits
+
+3D model: [Old Gramophone](https://sketchfab.com/3d-models/old-gramophone-3d997263b04c4f6ea2b0df05ff6c9bfb) by [akselmot](https://sketchfab.com/akselmot), under the [Sketchfab Standard License](https://sketchfab.com/licenses). The model belongs to its creator and is not free to reuse or redistribute from this repository.
+
 ## Author
 
-**𝓜𝓻. 𝓒𝓱𝓸𝔀𝓭𝓱𝓾𝓻** 
+**𝓜𝓻. 𝓒𝓱𝓸𝔀𝓭𝓱𝓾𝓻**
