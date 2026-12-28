@@ -343,7 +343,7 @@ const sun=new THREE.DirectionalLight(0xfff0d8,1.2);sun.position.set(-1,2,1);scen
 const camera=new THREE.PerspectiveCamera(30,1.25,.01,30);
 // frame the gramophone so it fills the whole box, whatever its shape
 let pts=null;
-const DIR=new THREE.Vector3(2.45,2.25,1.4).normalize();
+const DIR=new THREE.Vector3(2.4,2.25,-0.9).normalize();
 function fit(){
  const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;
  renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
@@ -354,7 +354,7 @@ function fit(){
  const cx=mid(0),cy=mid(1),cz=mid(2),tv=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),th=tv*camera.aspect;
  let d=0;for(const c of q)d=Math.max(d,c[2]-cz+Math.max(Math.abs(c[0]-cx)/th,Math.abs(c[1]-cy)/tv));
  const target=right.clone().multiplyScalar(cx).addScaledVector(up,cy).addScaledVector(DIR,cz);
- camera.position.copy(target).addScaledVector(DIR,d*1.04);camera.lookAt(target);
+ camera.position.copy(target).addScaledVector(DIR,d*1.01);camera.lookAt(target);
 }
 new ResizeObserver(fit).observe(box);fit();
 // record with its label
@@ -396,10 +396,10 @@ renderer.setAnimationLoop(now=>{
  yaw.rotation.y=.95-.7*ease((p-.2)/.6);
  const lift=ease(p/.2),lower=ease((p-.8)/.2);
  pitch.rotation.x=-.04*lift*(1-lower)+.058*lower;
- if(on)record.rotation.y-=dt*Math.PI*2*.55;
+ record.rotation.y-=dt*Math.PI*2*(on?.55:.2); // idle: slow, playing: fast
  const title=document.getElementById('playerTitle').textContent;if(title!==shown)label(title);
  renderer.render(scene,camera);
 });
 </script>
 </body>
-</html> 
+</html>
