@@ -126,6 +126,8 @@ main{display:contents!important}
 .deck{flex-direction:column}.deck{height:calc(100vh - 130px);min-height:420px!important;padding:8px!important}#tt{width:100%;flex:1;min-height:0;position:relative}#tt canvas{display:block;position:absolute;inset:0}@media(max-width:1100px){.deck{height:520px;min-height:0!important}}#ttMsg{position:absolute;inset:45% 0 auto;text-align:center;margin:0}.credit{font-size:11px;opacity:.75;text-align:center}.credit a{color:inherit}
 .deck{transition:box-shadow .8s}.deck.playing{border-radius:18px;box-shadow:inset 0 0 90px #ffb95555,0 0 35px #ffb95544}
 .player-controls{flex-wrap:wrap}.player-controls button.on{background:#7ee8d4;color:#06231e}.player-controls button:disabled,.player-controls input:disabled{opacity:.35}.player-controls input{width:100%;accent-color:#7ee8d4}.deck.off #tt{filter:brightness(.55)}
+#tt .quick{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);z-index:2;display:flex;gap:10px;align-items:center;padding:6px 12px;border-radius:30px;background:#0a1024aa;color:#fff}
+.quick button{width:40px;height:40px;border-radius:50%;border:0;background:#7ee8d4;color:#06231e;cursor:pointer}.quick input{width:110px;accent-color:#7ee8d4}
 </style>
 </head>
 <body>
@@ -310,6 +312,15 @@ function setPower(v){power=v;powerBtn.classList.toggle('on',v);$('deck').classLi
  for(const el of[$('prevBtn'),$('playBtn'),$('nextBtn'),shuffleBtn,repeatBtn,volume])el.disabled=!v;
  if(v)return;const m=media(),f=frame();if(m)m.pause();else if(f){if(f.src.includes('youtube'))yt('pauseVideo');else $('playerStage').innerHTML='<div class="player-placeholder"><strong>Power off</strong>Choose a song to start again.</div>'}spin(false)}
 powerBtn.onclick=()=>setPower(!power);setPower(true);
+function isPlaying(){const m=media();return m?!m.paused:ytPlaying}
+function setPlaying(on){const m=media(),f=frame();if(on&&!power)setPower(true);
+ if(m){on?m.play().catch(()=>{}):m.pause()}else if(f&&f.src.includes('youtube'))yt(on?'playVideo':'pauseVideo');else if(on&&!f)step(1);else if(!on&&f)setPower(false)}
+const quick=document.createElement('div');quick.className='quick';
+quick.innerHTML='<button type="button" id="quickPlay" aria-label="Play or stop">▶</button><span>🔊</span><input type="range" id="quickVol" min="0" max="1" step="0.05" value="0.8" aria-label="Volume">';
+$('tt').appendChild(quick);
+$('quickPlay').onclick=()=>setPlaying(!$('deck').classList.contains('playing'));
+const syncVol=e=>{vol=+e.target.value;volume.value=$('quickVol').value=vol;setVol()};volume.oninput=$('quickVol').oninput=syncVol;
+new MutationObserver(()=>{$('quickPlay').textContent=$('deck').classList.contains('playing')?'⏸':'▶'}).observe($('deck'),{attributes:true,attributeFilter:['class']});
 const spin=on=>$('deck').classList.toggle('playing',on);
 let ytPlaying=false;
 function step(d){if(!songs.length)return;const i=songs.findIndex(s=>s.id===activeSongId);let n=i<0?0:(i+d+songs.length)%songs.length;if(shuffle&&songs.length>1)do n=Math.floor(Math.random()*songs.length);while(n===i);openPlayer(songs[n].id)}
@@ -413,7 +424,7 @@ new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('old_gramophone.glb',m=>
  const B={};for(let i=0;i<a.count;i++){const r=f(key[i]);v.fromBufferAttribute(a,i).applyMatrix4(big.matrixWorld);(B[r]||(B[r]=new THREE.Box3())).expandByPoint(v)}
  const isCrank=i=>{const b=B[f(key[ix[i]])];return b.min.x>.5&&b.max.x>.6},body=[],handle=[];
  for(let i=0;i<ix.length;i+=3)(isCrank(i)?handle:body).push(ix[i],ix[i+1],ix[i+2]);
- const h=big.clone();h.geometry=g.clone();h.geometry.setIndex(handle);g.setIndex(body);big.parent.add(h);h.updateMatrixWorld(true);
+ const h=big.clone();h.geometry=g.clone();h.material=base;h.geometry.setIndex(handle);g.setIndex(body);big.parent.add(h);h.updateMatrixWorld(true);
  crank=new THREE.Group();crank.position.set(.55,.355,-.17);scene.add(crank);crank.updateMatrixWorld(true);crank.attach(h)}
  pts=[];scene.traverse(o=>{if(!o.isMesh)return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i+=3)pts.push(new THREE.Vector3().fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld))});fit();
  const arm=[];m.scene.traverse(o=>{if(/^arm_/.test(o.name))arm.push(o)});
@@ -421,7 +432,15 @@ new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('old_gramophone.glb',m=>
  arm.forEach(o=>pitch.attach(o));msg.remove();
 },e=>{if(e.total)msg.textContent=`Gramophone loading… ${Math.min(100,Math.round(e.loaded/e.total*100))}%`},()=>{msg.textContent='old_gramophone.glb could not be loaded. Keep it next to index.html.'});
 const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
-let p=0,last=performance.now();
+let p=0,last=performance.now(),drag=null,pull=0;
+const cvs=renderer.domElement,ray=new THREE.Raycaster();
+function onArm(x,y){const r=cvs.getBoundingClientRect();
+ for(const[dx,dy]of[[0,0],[14,0],[-14,0],[0,14],[0,-14]]){ray.setFromCamera(new THREE.Vector2((x+dx-r.left)/r.width*2-1,1-(y+dy-r.top)/r.height*2),camera);if(ray.intersectObject(pitch,true).length)return true}return false}
+cvs.addEventListener('pointerdown',e=>{if(!onArm(e.clientX,e.clientY))return;drag=e.clientY;cvs.setPointerCapture(e.pointerId);cvs.style.cursor='grabbing'});
+cvs.addEventListener('pointermove',e=>{if(drag===null){cvs.style.cursor=onArm(e.clientX,e.clientY)?'grab':'';return}pull=Math.max(-1,Math.min(1,(drag-e.clientY)/60))});
+const release=e=>{if(drag===null)return;const d=drag-e.clientY;drag=null;pull=0;cvs.style.cursor='';if(e.type==='pointerup'){if(d>20)setPlaying(true);else if(d<-20)setPlaying(false)}};
+cvs.addEventListener('pointerup',release);cvs.addEventListener('pointercancel',release);
+cvs.addEventListener('touchstart',e=>{const t=e.touches[0];if(onArm(t.clientX,t.clientY))e.preventDefault()},{passive:false});
 renderer.setAnimationLoop(now=>{
  const dt=Math.min(.05,(now-last)/1000);last=now;
  const on=deck.classList.contains('playing');
@@ -429,9 +448,9 @@ renderer.setAnimationLoop(now=>{
  const m=document.querySelector('#playerStage audio,#playerStage video'),done=m&&m.duration>0&&isFinite(m.duration)?m.currentTime/m.duration:0;
  yaw.rotation.y=.95-.7*ease((p-.2)/.6)-.12*done*ease((p-.8)/.2);
  warm.intensity=1.6*ease(p)*(on?1+.08*Math.sin(now/400):1);
- if(on&&crank)crank.rotation.x+=dt*Math.PI*2*.55;
+ if(crank){const full=Math.PI*2;if(on)crank.rotation.x=(crank.rotation.x+dt*full*.55)%full;else if(crank.rotation.x){crank.rotation.x+=dt*full*.55;if(crank.rotation.x>=full)crank.rotation.x=0}}
  const lift=ease(p/.2),lower=ease((p-.8)/.2);
- pitch.rotation.x=-.04*lift*(1-lower)+.058*lower+(on&&p===1?.002*Math.sin(now/180):0);
+ pitch.rotation.x=-.04*lift*(1-lower)+.058*lower+(on&&p===1?.002*Math.sin(now/180):0)-.12*pull;
  if(on)record.rotation.y-=dt*Math.PI*2*.55;
  const title=document.getElementById('playerTitle').textContent;if(title!==shown)label(title);
  renderer.render(scene,camera);
