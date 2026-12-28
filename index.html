@@ -128,6 +128,8 @@ main{display:contents!important}
 .player-controls{flex-wrap:wrap}.player-controls button.on{background:#7ee8d4;color:#06231e}.player-controls button:disabled,.player-controls input:disabled{opacity:.35}.player-controls input{width:100%;accent-color:#7ee8d4}.deck.off #tt{filter:brightness(.55)}
 #playBtn{font-size:20px}
 .player-controls>input[hidden]{display:none}
+.signature{position:fixed;right:18px;bottom:14px;z-index:5;font-size:22px;color:#fff;text-shadow:0 1px 4px #000a;pointer-events:none}
+@media(max-width:720px){.signature{position:static;text-align:center;padding:12px}}
 </style>
 </head>
 <body>
@@ -452,5 +454,6 @@ renderer.setAnimationLoop(now=>{
  renderer.render(scene,camera);
 });
 </script>
+<div class="signature">𝒞𝓇𝑒𝒶𝓉𝑒𝒹 𝒷𝓎 𝑀𝓇. 𝒞𝒽𝑜𝓌𝒹𝒽𝓊𝓇𝓎</div>
 </body>
 </html>
