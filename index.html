@@ -124,6 +124,8 @@ main{display:contents!important}
 @media(max-width:720px){.layout{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"top" "player" "deck" "list"}}
 .deck svg{border-radius:14px}.playlist-panel,.player-dock,.song-title,.song-meta{text-shadow:0 1px 3px #000a}
 .deck{flex-direction:column}.deck{height:calc(100vh - 130px);min-height:420px!important;padding:8px!important}#tt{width:100%;flex:1;min-height:0;position:relative}#tt canvas{display:block;position:absolute;inset:0}@media(max-width:1100px){.deck{height:520px;min-height:0!important}}#ttMsg{position:absolute;inset:45% 0 auto;text-align:center;margin:0}.credit{font-size:11px;opacity:.75;text-align:center}.credit a{color:inherit}
+.deck{transition:box-shadow .8s}.deck.playing{border-radius:18px;box-shadow:inset 0 0 90px #ffb95555,0 0 35px #ffb95544}
+.player-controls{flex-wrap:wrap}.player-controls button.on{background:#7ee8d4;color:#06231e}.player-controls button:disabled,.player-controls input:disabled{opacity:.35}.player-controls input{width:100%;accent-color:#7ee8d4}.deck.off #tt{filter:brightness(.55)}
 </style>
 </head>
 <body>
@@ -294,15 +296,29 @@ document.addEventListener('fullscreenchange',()=>{const active=!!document.fullsc
 if(!localStorage.getItem(KEY))localStorage.setItem(KEY,JSON.stringify(songs));
 populateYears();render();setPage('playlist');
 // gramophone, controls, wallpapers
+let shuffle=false,repeat=false,power=true,vol=.8;
+const media=()=>$('playerStage').querySelector('audio,video'),frame=()=>$('playerStage').querySelector('iframe');
+const yt=(func,...args)=>{const f=frame();if(f&&f.src.includes('youtube'))f.contentWindow.postMessage(JSON.stringify({event:'command',func,args}),'*')};
+const setVol=()=>{const m=media();if(m)m.volume=vol;yt('setVolume',Math.round(vol*100))};
+const bar=$('playBtn').parentElement,mk=(text,label)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.title=label;b.setAttribute('aria-label',label);bar.appendChild(b);return b};
+const shuffleBtn=mk('🔀','Shuffle'),repeatBtn=mk('🔁','Repeat one'),powerBtn=mk('⏻','On / off'),volume=document.createElement('input');
+volume.type='range';volume.min=0;volume.max=1;volume.step=.05;volume.value=vol;volume.setAttribute('aria-label','Volume');bar.appendChild(volume);
+volume.oninput=()=>{vol=+volume.value;setVol()};
+shuffleBtn.onclick=()=>{shuffle=shuffleBtn.classList.toggle('on')};
+repeatBtn.onclick=()=>{repeat=repeatBtn.classList.toggle('on')};
+function setPower(v){power=v;powerBtn.classList.toggle('on',v);$('deck').classList.toggle('off',!v);
+ for(const el of[$('prevBtn'),$('playBtn'),$('nextBtn'),shuffleBtn,repeatBtn,volume])el.disabled=!v;
+ if(v)return;const m=media(),f=frame();if(m)m.pause();else if(f){if(f.src.includes('youtube'))yt('pauseVideo');else $('playerStage').innerHTML='<div class="player-placeholder"><strong>Power off</strong>Choose a song to start again.</div>'}spin(false)}
+powerBtn.onclick=()=>setPower(!power);setPower(true);
 const spin=on=>$('deck').classList.toggle('playing',on);
 let ytPlaying=false;
-function step(d){if(!songs.length)return;const i=songs.findIndex(s=>s.id===activeSongId);openPlayer(songs[i<0?0:(i+d+songs.length)%songs.length].id)}
+function step(d){if(!songs.length)return;const i=songs.findIndex(s=>s.id===activeSongId);let n=i<0?0:(i+d+songs.length)%songs.length;if(shuffle&&songs.length>1)do n=Math.floor(Math.random()*songs.length);while(n===i);openPlayer(songs[n].id)}
 new MutationObserver(()=>{
  const s=songs.find(x=>x.id===activeSongId),m=$('playerStage').querySelector('audio,video'),f=$('playerStage').querySelector('iframe');
  if(s)$('labelTitle').textContent=s.title.length>22?s.title.slice(0,21)+'…':s.title;
  spin(false);ytPlaying=false;
- if(m){m.onplay=()=>spin(true);m.onpause=()=>spin(false);m.onended=()=>step(1)}
- else if(f){if(f.src.includes('youtube'))f.onload=()=>f.contentWindow.postMessage('{"event":"listening"}','*');else spin(true)}
+ if(m){m.onplay=()=>spin(true);m.onpause=()=>spin(false);m.onended=()=>{if(repeat){m.currentTime=0;m.play()}else step(1)};if(!power)setPower(true);setVol()}
+ else if(f){if(!power)setPower(true);if(f.src.includes('youtube'))f.onload=()=>{f.contentWindow.postMessage('{"event":"listening"}','*');setTimeout(setVol,500)};else spin(true)}
 }).observe($('playerStage'),{childList:true});
 addEventListener('message',e=>{
  const f=$('playerStage').querySelector('iframe');if(!f||e.source!==f.contentWindow)return;
@@ -310,7 +326,7 @@ addEventListener('message',e=>{
  const state=d.event==='onStateChange'?d.info:d.info&&d.info.playerState;
  if(typeof state!=='number')return;
  const was=ytPlaying;ytPlaying=state===1;spin(ytPlaying);
- if(state===0&&was)step(1);
+ if(state===0&&was){if(repeat){yt('seekTo',0,true);yt('playVideo')}else step(1)}
 });
 $('prevBtn').onclick=()=>step(-1);$('nextBtn').onclick=()=>step(1);
 $('playBtn').onclick=()=>{
@@ -342,7 +358,11 @@ scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironme
 const sun=new THREE.DirectionalLight(0xfff0d8,1.2);sun.position.set(-1,2,1);scene.add(sun);
 const camera=new THREE.PerspectiveCamera(30,1.25,.01,30);
 // frame the gramophone so it fills the whole box, whatever its shape
-let pts=null;
+let pts=null,crank=null;
+scene.add(new THREE.HemisphereLight(0xfff2dd,0x3a2440,.6));
+const warm=new THREE.PointLight(0xffa640,0,4);warm.position.set(.7,1,.4);scene.add(warm);
+{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),r=x.createRadialGradient(128,128,40,128,128,128);r.addColorStop(0,'rgba(0,0,0,.65)');r.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=r;x.fillRect(0,0,256,256);
+ const sh=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.9),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=-.045;scene.add(sh)}
 const DIR=new THREE.Vector3(1,.45,0).normalize();
 function fit(){
  const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;
@@ -387,7 +407,15 @@ new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('old_gramophone.glb',m=>
  renderer.localClippingEnabled=true;const base=stand.material,cut=(n,c)=>{const t=base.clone();t.clippingPlanes=[new THREE.Plane(new THREE.Vector3(0,n,0),c)];return t};
  const big=stand.clone();big.material=cut(-1,.5095);stand.material=cut(1,-.5095);
  const grow=new THREE.Group();grow.position.set(0,.51,0);scene.add(grow);stand.parent.add(big);scene.updateMatrixWorld(true);grow.attach(big);grow.scale.set(1.6,1.15,1.6);big.material.clippingPlanes.push(new THREE.Plane(new THREE.Vector3(0,0,1),.56));
- const turn=new THREE.Group();turn.rotation.y=THREE.MathUtils.degToRad(48);scene.add(turn);turn.add(yaw);m.scene.rotation.y=turn.rotation.y;record.scale.set(1.25,1,1.25);scene.updateMatrixWorld(true);pts=[];scene.traverse(o=>{if(!o.isMesh)return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i+=3)pts.push(new THREE.Vector3().fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld))});fit();
+ const turn=new THREE.Group();turn.rotation.y=THREE.MathUtils.degToRad(48);scene.add(turn);turn.add(yaw);m.scene.rotation.y=turn.rotation.y;record.scale.set(1.25,1,1.25);scene.updateMatrixWorld(true);{const g=big.geometry,a=g.attributes.position,ix=Array.from(g.index.array),v=new THREE.Vector3(),ids=new Map(),par=[],key=[];
+ for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i);const k=v.x+','+v.y+','+v.z;if(!ids.has(k)){ids.set(k,par.length);par.push(par.length)}key[i]=ids.get(k)}
+ const f=x=>{while(par[x]!==x)x=par[x]=par[par[x]];return x};for(let i=0;i<ix.length;i+=3){par[f(key[ix[i]])]=f(key[ix[i+1]]);par[f(key[ix[i+1]])]=f(key[ix[i+2]])}
+ const B={};for(let i=0;i<a.count;i++){const r=f(key[i]);v.fromBufferAttribute(a,i).applyMatrix4(big.matrixWorld);(B[r]||(B[r]=new THREE.Box3())).expandByPoint(v)}
+ const isCrank=i=>{const b=B[f(key[ix[i]])];return b.min.x>.5&&b.max.x>.6},body=[],handle=[];
+ for(let i=0;i<ix.length;i+=3)(isCrank(i)?handle:body).push(ix[i],ix[i+1],ix[i+2]);
+ const h=big.clone();h.geometry=g.clone();h.geometry.setIndex(handle);g.setIndex(body);big.parent.add(h);h.updateMatrixWorld(true);
+ crank=new THREE.Group();crank.position.set(.55,.355,-.17);scene.add(crank);crank.updateMatrixWorld(true);crank.attach(h)}
+ pts=[];scene.traverse(o=>{if(!o.isMesh)return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i+=3)pts.push(new THREE.Vector3().fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld))});fit();
  const arm=[];m.scene.traverse(o=>{if(/^arm_/.test(o.name))arm.push(o)});
  yaw.rotation.y=0;pitch.rotation.x=0;yaw.updateMatrixWorld(true);
  arm.forEach(o=>pitch.attach(o));msg.remove();
@@ -398,9 +426,12 @@ renderer.setAnimationLoop(now=>{
  const dt=Math.min(.05,(now-last)/1000);last=now;
  const on=deck.classList.contains('playing');
  p=Math.min(1,Math.max(0,p+(on?dt:-dt)/2));
- yaw.rotation.y=.95-.7*ease((p-.2)/.6);
+ const m=document.querySelector('#playerStage audio,#playerStage video'),done=m&&m.duration>0&&isFinite(m.duration)?m.currentTime/m.duration:0;
+ yaw.rotation.y=.95-.7*ease((p-.2)/.6)-.12*done*ease((p-.8)/.2);
+ warm.intensity=1.6*ease(p)*(on?1+.08*Math.sin(now/400):1);
+ if(on&&crank)crank.rotation.x+=dt*Math.PI*2*.55;
  const lift=ease(p/.2),lower=ease((p-.8)/.2);
- pitch.rotation.x=-.04*lift*(1-lower)+.058*lower;
+ pitch.rotation.x=-.04*lift*(1-lower)+.058*lower+(on&&p===1?.002*Math.sin(now/180):0);
  if(on)record.rotation.y-=dt*Math.PI*2*.55;
  const title=document.getElementById('playerTitle').textContent;if(title!==shown)label(title);
  renderer.render(scene,camera);
