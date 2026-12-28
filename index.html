@@ -132,6 +132,16 @@ main{display:contents!important}
 @media(max-width:720px){.signature{position:static;text-align:center;padding:12px}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap">
+<style id="space">
+html body[data-wall="4"]{background:radial-gradient(ellipse at 70% 75%,#3b1d6e88,transparent 55%),radial-gradient(ellipse at 20% 20%,#0e4a7a77,transparent 50%),#050817!important}
+body[data-wall="4"]::before{content:"";position:fixed;inset:-400px 0 0;pointer-events:none;background-image:radial-gradient(1px 1px at 120px 155px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 52px 369px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 202px 245px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 79px 46px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 34px 10px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 205px 281px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 148px 391px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 30px 113px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 266px 274px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 184px 141px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 399px 88px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 54px 134px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 109px 13px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 328px 133px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 139px 99px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 84px 158px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 148px 321px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 374px 190px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 44px 310px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 172px 343px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 198px 259px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 127px 91px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 126px 242px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 143px 45px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 280px 153px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 3px 149px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 293px 360px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(1px 1px at 159px 391px,rgba(255,255,255,0.9) 50%,transparent 100%),radial-gradient(2px 2px at 260px 99px,rgba(255,255,255,0.8) 50%,transparent 100%),radial-gradient(2px 2px at 211px 216px,rgba(255,255,255,0.8) 50%,transparent 100%),radial-gradient(2px 2px at 306px 147px,rgba(255,255,255,0.8) 50%,transparent 100%),radial-gradient(2px 2px at 220px 231px,rgba(255,255,255,0.8) 50%,transparent 100%),radial-gradient(2px 2px at 82px 119px,rgba(255,255,255,0.8) 50%,transparent 100%),radial-gradient(2px 2px at 156px 132px,rgba(255,255,255,0.8) 50%,transparent 100%),radial-gradient(2px 2px at 22px 41px,rgba(255,255,255,0.8) 50%,transparent 100%),radial-gradient(2px 2px at 23px 236px,rgba(255,255,255,0.8) 50%,transparent 100%),radial-gradient(2px 2px at 320px 143px,rgba(255,255,255,0.8) 50%,transparent 100%);background-size:400px 400px;animation:drift 60s linear infinite}
+@keyframes drift{to{transform:translateY(400px)}}
+html body[data-wall="4"] .deck{position:relative;background:transparent!important}
+body[data-wall="4"] .deck::before{content:"";position:absolute;left:3%;right:3%;top:55%;height:28%;border:1px solid #9fd8ff88;border-radius:50%;transform:rotate(-12deg);box-shadow:0 0 18px #6cc4ff44}
+body[data-wall="4"] #tt canvas{animation:orbit 7s ease-in-out infinite}
+@keyframes orbit{0%,100%{transform:translate(0,0) rotate(-1.5deg) scale(.9)}50%{transform:translate(0,-18px) rotate(1.5deg) scale(.9)}}
+html body .deck,html body .deck.playing{border:0!important;box-shadow:none!important;background:transparent!important;backdrop-filter:none!important}
+</style>
 </head>
 <body>
 <div class="layout">
@@ -344,7 +354,7 @@ $('playBtn').onclick=()=>{
  else if(f)f.contentWindow.postMessage(JSON.stringify({event:'command',func:ytPlaying?'pauseVideo':'playVideo',args:[]}),'*');
  else step(1);
 };
-const wallNames=['Sunset','Ocean','Forest','Aurora'],wallColors=['#a2416b','#0e5a7a','#2f6b4f','#8a5cff'];
+const wallNames=['Sunset','Ocean','Forest','Aurora','Galaxy'],wallColors=['#a2416b','#0e5a7a','#2f6b4f','#8a5cff','radial-gradient(circle at 30% 30%,#fff 0 6%,#7b4dd6 20%,#0a1030 75%)'];
 function setWall(i){document.body.dataset.wall=i;localStorage.setItem('playlistWall',i);[...$('walls').children].forEach((b,n)=>b.classList.toggle('on',n===i))}
 wallNames.forEach((name,i)=>{const b=document.createElement('button');b.type='button';b.title=name;b.setAttribute('aria-label',name+' wallpaper');b.style.background=wallColors[i];b.onclick=()=>setWall(i);$('walls').appendChild(b)});
 setWall(Number(localStorage.getItem('playlistWall'))||0);
@@ -367,11 +377,11 @@ scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironme
 const sun=new THREE.DirectionalLight(0xfff0d8,1.2);sun.position.set(-1,2,1);scene.add(sun);
 const camera=new THREE.PerspectiveCamera(30,1.25,.01,30);
 // frame the gramophone so it fills the whole box, whatever its shape
-let pts=null,crank=null;
+let pts=null,crank=null,shadow=null;
 scene.add(new THREE.HemisphereLight(0xfff2dd,0x3a2440,.6));
 const warm=new THREE.PointLight(0xffa640,0,4);warm.position.set(.7,1,.4);scene.add(warm);
 {const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),r=x.createRadialGradient(128,128,40,128,128,128);r.addColorStop(0,'rgba(0,0,0,.65)');r.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=r;x.fillRect(0,0,256,256);
- const sh=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.9),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=-.045;scene.add(sh)}
+ const sh=shadow=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.9),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=-.045;scene.add(sh)}
 const DIR=new THREE.Vector3(1,.45,0).normalize();
 function fit(){
  const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;
@@ -424,7 +434,7 @@ new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('old_gramophone.glb',m=>
  for(let i=0;i<ix.length;i+=3)(isCrank(i)?handle:body).push(ix[i],ix[i+1],ix[i+2]);
  const h=big.clone();h.geometry=g.clone();h.material=base;h.geometry.setIndex(handle);g.setIndex(body);big.parent.add(h);h.updateMatrixWorld(true);
  crank=new THREE.Group();crank.position.set(.55,.355,-.17);scene.add(crank);crank.updateMatrixWorld(true);crank.attach(h)}
- pts=[];scene.traverse(o=>{if(!o.isMesh)return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i+=3)pts.push(new THREE.Vector3().fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld))});fit();
+ pts=[];scene.traverse(o=>{if(!o.isMesh||o===shadow)return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i+=3)pts.push(new THREE.Vector3().fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld))});fit();
  const arm=[];m.scene.traverse(o=>{if(/^arm_/.test(o.name))arm.push(o)});
  yaw.rotation.y=0;pitch.rotation.x=0;yaw.updateMatrixWorld(true);
  arm.forEach(o=>pitch.attach(o));msg.remove();
@@ -451,6 +461,7 @@ renderer.setAnimationLoop(now=>{
  pitch.rotation.x=-.04*lift*(1-lower)+.058*lower+(on&&p===1?.002*Math.sin(now/180):0)-.12*pull;
  if(on)record.rotation.y-=dt*Math.PI*2*.55;
  const title=document.getElementById('playerTitle').textContent;if(title!==shown)label(title);
+ if(shadow)shadow.visible=document.body.dataset.wall!=='4';
  renderer.render(scene,camera);
 });
 </script>
