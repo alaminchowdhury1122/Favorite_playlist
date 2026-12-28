@@ -343,7 +343,7 @@ const sun=new THREE.DirectionalLight(0xfff0d8,1.2);sun.position.set(-1,2,1);scen
 const camera=new THREE.PerspectiveCamera(30,1.25,.01,30);
 // frame the gramophone so it fills the whole box, whatever its shape
 let pts=null;
-const DIR=new THREE.Vector3(2.4,2.25,-0.9).normalize();
+const DIR=new THREE.Vector3(2.45,2.25,1.4).normalize();
 function fit(){
  const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;
  renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
@@ -354,7 +354,7 @@ function fit(){
  const cx=mid(0),cy=mid(1),cz=mid(2),tv=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),th=tv*camera.aspect;
  let d=0;for(const c of q)d=Math.max(d,c[2]-cz+Math.max(Math.abs(c[0]-cx)/th,Math.abs(c[1]-cy)/tv));
  const target=right.clone().multiplyScalar(cx).addScaledVector(up,cy).addScaledVector(DIR,cz);
- camera.position.copy(target).addScaledVector(DIR,d*1.01);camera.lookAt(target);
+ camera.position.copy(target).addScaledVector(DIR,d*1.04);camera.lookAt(target);
 }
 new ResizeObserver(fit).observe(box);fit();
 // record with its label
@@ -382,7 +382,29 @@ const PIVOT=new THREE.Vector3(0,.61,-.456),yaw=new THREE.Group(),pitch=new THREE
 yaw.position.copy(PIVOT);yaw.add(pitch);scene.add(yaw);
 new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('old_gramophone.glb',m=>{
  scene.add(m.scene);scene.updateMatrixWorld(true);
- pts=[];m.scene.traverse(o=>{if(!o.isMesh)return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i+=3)pts.push(new THREE.Vector3().fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld))});fit();
+
+ let stand,low=1e9;m.scene.traverse(o=>{if(o.isMesh){const y=new THREE.Box3().setFromObject(o).min.y;if(y<low){low=y;stand=o}}});
+ renderer.localClippingEnabled=true;stand.material=stand.material.clone();stand.material.clippingPlanes=[new THREE.Plane(new THREE.Vector3(0,1,0),-.515)];
+ const cab=new THREE.Group();cab.rotation.y=Math.PI/2;scene.add(cab);record.scale.set(1.25,1,1.25);
+ const mat=(c,m,r)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});
+ const wc=document.createElement('canvas');wc.width=wc.height=512;const x=wc.getContext('2d');x.fillStyle='#4a2413';x.fillRect(0,0,512,512);
+ for(let i=0;i<260;i++){x.strokeStyle=i%2?'rgba(20,8,3,.35)':'rgba(150,80,35,.22)';x.lineWidth=1+i%4;const y=(i*97)%512;x.beginPath();x.moveTo(0,y);x.bezierCurveTo(170,y+9,340,y-9,512,y+3);x.stroke()}
+ const wt=new THREE.CanvasTexture(wc);wt.colorSpace=THREE.SRGBColorSpace;
+ const wood=new THREE.MeshStandardMaterial({map:wt,roughness:.45}),dark=mat(0x2a1208,0,.5),brass=mat(0xb8904a,1,.35);
+ const add=(geo,mt,px,py,pz)=>{const o=new THREE.Mesh(geo,mt);o.position.set(px,py,pz);cab.add(o);return o};
+ const B=(w,h,d)=>new THREE.BoxGeometry(w,h,d),W=1.3,D=1.3,H=.56,top=.508;
+ add(B(W+.08,.05,D+.08),wood,0,top-.025,0);
+ add(B(W,H,D),wood,0,top-.05-H/2,0);
+ add(B(W+.08,.06,D+.08),dark,0,top-.05-H-.03,0);
+ const F=D/2;
+ add(B(W-.2,H-.14,.012),dark,0,top-.05-H/2,F+.004);
+ add(B(W-.24,H-.18,.012),wood,0,top-.05-H/2,F+.008);
+ for(const sx of[-1,1]){for(const sy of[top-.1,top-.05-H+.05])add(B(.09,.09,.016),brass,sx*(W/2-.045),sy,F+.008);
+  add(new THREE.CylinderGeometry(.025,.025,H,24),dark,sx*(W/2-.04),top-.05-H/2,F+.012)}
+ const pl=add(new THREE.CylinderGeometry(.075,.075,.012,48),brass,0,top-.05-H/2,F+.02);pl.rotation.x=Math.PI/2;pl.scale.x=2;
+ const rod=add(new THREE.CylinderGeometry(.012,.012,.2,16),brass,.1,top-.05-H/2,F+.045);rod.rotation.z=Math.PI/2;
+ const knob=add(new THREE.CylinderGeometry(.025,.025,.08,24),dark,.23,top-.05-H/2,F+.045);knob.rotation.z=Math.PI/2;
+ const turn=new THREE.Group();turn.rotation.y=THREE.MathUtils.degToRad(48);scene.add(turn);turn.add(yaw);m.scene.rotation.y=turn.rotation.y;pts=[];scene.updateMatrixWorld(true);scene.traverse(o=>{if(!o.isMesh)return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i+=3)pts.push(new THREE.Vector3().fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld))});fit();
  const arm=[];m.scene.traverse(o=>{if(/^arm_/.test(o.name))arm.push(o)});
  yaw.rotation.y=0;pitch.rotation.x=0;yaw.updateMatrixWorld(true);
  arm.forEach(o=>pitch.attach(o));msg.remove();
@@ -396,7 +418,7 @@ renderer.setAnimationLoop(now=>{
  yaw.rotation.y=.95-.7*ease((p-.2)/.6);
  const lift=ease(p/.2),lower=ease((p-.8)/.2);
  pitch.rotation.x=-.04*lift*(1-lower)+.058*lower;
- record.rotation.y-=dt*Math.PI*2*(on?.55:.2); // idle: slow, playing: fast
+ if(on)record.rotation.y-=dt*Math.PI*2*.55;
  const title=document.getElementById('playerTitle').textContent;if(title!==shown)label(title);
  renderer.render(scene,camera);
 });
