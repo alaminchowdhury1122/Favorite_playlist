@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<link rel="preload" href="old_gramophone.glb" as="fetch" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>The Favourite Playlist of All Time</title>
@@ -323,6 +325,10 @@ wallNames.forEach((name,i)=>{const b=document.createElement('button');b.type='bu
 setWall(Number(localStorage.getItem('playlistWall'))||0);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js">
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -380,7 +386,7 @@ new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('old_gramophone.glb',m=>
  const arm=[];m.scene.traverse(o=>{if(/^arm_/.test(o.name))arm.push(o)});
  yaw.rotation.y=0;pitch.rotation.x=0;yaw.updateMatrixWorld(true);
  arm.forEach(o=>pitch.attach(o));msg.remove();
-},undefined,()=>{msg.textContent='old_gramophone.glb could not be loaded. Keep it next to index.html.'});
+},e=>{if(e.total)msg.textContent=`Gramophone loading… ${Math.min(100,Math.round(e.loaded/e.total*100))}%`},()=>{msg.textContent='old_gramophone.glb could not be loaded. Keep it next to index.html.'});
 const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
 let p=0,last=performance.now();
 renderer.setAnimationLoop(now=>{
@@ -396,4 +402,4 @@ renderer.setAnimationLoop(now=>{
 });
 </script>
 </body>
-</html>
+</html> 
