@@ -142,6 +142,13 @@ body[data-wall="4"] #tt canvas{animation:orbit 7s ease-in-out infinite}
 @keyframes orbit{0%,100%{transform:translate(0,0) rotate(-1.5deg) scale(.9)}50%{transform:translate(0,-18px) rotate(1.5deg) scale(.9)}}
 html body .deck,html body .deck.playing{border:0!important;box-shadow:none!important;background:transparent!important;backdrop-filter:none!important}
 </style>
+<style>
+.theme-wrap{position:relative;z-index:20}.theme-btn{padding:10px 18px;border-radius:30px;border:1px solid #fff5;background:#ffffff1f;color:#fff;font-weight:700;cursor:pointer;white-space:nowrap}
+html body .theme-pop{position:absolute;right:0;top:calc(100% + 8px);display:flex;flex-direction:column;align-items:stretch;gap:6px;width:150px;padding:10px;border-radius:16px;background:#111428f2;border:1px solid #fff3}
+html body .theme-pop[hidden]{display:none}
+html body .theme-pop button{width:100%!important;height:36px!important;flex:none;border-radius:10px!important;color:#fff;font-weight:700;text-shadow:0 1px 3px #000;cursor:pointer}
+.theme-pop button::after{content:attr(data-name)}
+</style>
 </head>
 <body>
 <div class="layout">
@@ -474,5 +481,14 @@ renderer.setAnimationLoop(now=>{
 });
 </script>
 <div class="signature">Created by Mr. Chowdhury</div>
+<script>
+{const dot=document.querySelector('[aria-label="Galaxy wallpaper"]'),box=dot.parentElement,wrap=document.createElement('div'),btn=document.createElement('button');
+ wrap.className='theme-wrap';btn.type='button';btn.className='theme-btn';btn.textContent='🎨';btn.title='Theme';btn.setAttribute('aria-label','Theme');btn.setAttribute('aria-expanded','false');
+ box.before(wrap);wrap.append(btn,box);box.classList.add('theme-pop');box.hidden=true;
+ for(const b of box.querySelectorAll('button')){const n=document.createElement('span');n.textContent=b.getAttribute('aria-label').replace(' wallpaper','');b.dataset.name=n.textContent}
+ const show=v=>{box.hidden=!v;btn.setAttribute('aria-expanded',v)};
+ btn.onclick=()=>show(box.hidden);box.addEventListener('click',e=>{if(e.target.closest('button'))show(false)});
+ addEventListener('click',e=>{if(!wrap.contains(e.target))show(false)});addEventListener('keydown',e=>{if(e.key==='Escape')show(false)})}
+</script>
 </body>
-</html> 
+</html>
