@@ -149,6 +149,13 @@ html body .theme-pop[hidden]{display:none}
 html body .theme-pop button{width:100%!important;height:36px!important;flex:none;border-radius:10px!important;color:#fff;font-weight:700;text-shadow:0 1px 3px #000;cursor:pointer}
 .theme-pop button::after{content:attr(data-name)}
 </style>
+<style>
+#scenery{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+html body[data-wall="5"]{background:#050914!important}html body[data-wall="6"]{background:#0b4a66!important}
+body[data-wall="6"] #tt canvas{animation:sail 5s ease-in-out infinite}
+body[data-wall="5"] #tt canvas{animation:sail 9s ease-in-out infinite}
+@keyframes sail{0%,100%{transform:translateY(0) rotate(-1.2deg) scale(.93)}50%{transform:translateY(-14px) rotate(1.2deg) scale(.93)}}
+</style>
 </head>
 <body>
 <div class="layout">
@@ -369,7 +376,7 @@ $('playBtn').onclick=()=>{
  else if(f)f.contentWindow.postMessage(JSON.stringify({event:'command',func:ytPlaying?'pauseVideo':'playVideo',args:[]}),'*');
  else step(1);
 };
-const wallNames=['Sunset','Ocean','Forest','Aurora','Galaxy'],wallColors=['#a2416b','#0e5a7a','#2f6b4f','#8a5cff','radial-gradient(circle at 30% 30%,#fff 0 6%,#7b4dd6 20%,#0a1030 75%)'];
+const wallNames=['Sunset','Ocean','Forest','Aurora','Galaxy','Moon','Sea'],wallColors=['#a2416b','#0e5a7a','#2f6b4f','#8a5cff','radial-gradient(circle at 30% 30%,#fff 0 6%,#7b4dd6 20%,#0a1030 75%)','radial-gradient(circle at 70% 35%,#f4f1de 0 25%,#0b1026 45%)','linear-gradient(#ff9e6d 0 45%,#0b5f7a 45%)'];
 function setWall(i){document.body.dataset.wall=i;localStorage.setItem('playlistWall',i);[...$('walls').children].forEach((b,n)=>b.classList.toggle('on',n===i))}
 wallNames.forEach((name,i)=>{const b=document.createElement('button');b.type='button';b.title=name;b.setAttribute('aria-label',name+' wallpaper');b.style.background=wallColors[i];b.onclick=()=>setWall(i);$('walls').appendChild(b)});
 setWall(Number(localStorage.getItem('playlistWall'))||0);
@@ -476,7 +483,7 @@ renderer.setAnimationLoop(now=>{
  pitch.rotation.x=-.04*lift*(1-lower)+.058*lower+(on&&p===1?.002*Math.sin(now/180):0)-.12*pull;
  if(on)record.rotation.y-=dt*Math.PI*2*.55;
  const title=document.getElementById('playerTitle').textContent;if(title!==shown)label(title);
- if(shadow)shadow.visible=document.body.dataset.wall!=='4';
+ if(shadow)shadow.visible=document.body.dataset.wall<'4';
  renderer.render(scene,camera);
 });
 </script>
@@ -490,5 +497,24 @@ renderer.setAnimationLoop(now=>{
  btn.onclick=()=>show(box.hidden);box.addEventListener('click',e=>{if(e.target.closest('button'))show(false)});
  addEventListener('click',e=>{if(!wrap.contains(e.target))show(false)});addEventListener('keydown',e=>{if(e.key==='Escape')show(false)})}
 </script>
+<script>
+{const c=document.createElement('canvas');c.id='scenery';document.body.prepend(c);const x=c.getContext('2d');let W,H;
+const size=()=>{W=c.width=innerWidth;H=c.height=innerHeight};size();addEventListener('resize',size);
+const stars=Array.from({length:180},()=>[Math.random(),Math.random(),Math.random()*1.4+.4,Math.random()*6]);
+const dot=(px,py,r,col)=>{x.fillStyle=col;x.beginPath();x.arc(px,py,r,0,7);x.fill()};
+const grad=(y0,y1,...cs)=>{const g=x.createLinearGradient(0,y0,0,y1);cs.forEach((k,i)=>g.addColorStop(i/(cs.length-1),k));return g};
+function moon(t){x.fillStyle=grad(0,H,'#030611','#16213f');x.fillRect(0,0,W,H);
+ for(const[a,b,r,p]of stars){x.globalAlpha=.45+.55*Math.abs(Math.sin(t*.9+p));dot((a*W+t*3)%W,b*H,r,'#fff')}x.globalAlpha=1;
+ const mx=W*.9,my=H*.78,R=Math.min(W,H)*.17;x.shadowColor='#cfe0ff';x.shadowBlur=70;dot(mx,my,R,'#e8e6d8');x.shadowBlur=0;
+ for(const[a,b,r]of[[-.4,-.3,.2],[.3,.1,.27],[-.15,.45,.15],[.35,-.45,.1],[-.6,.2,.09]]){dot(mx+a*R,my+b*R,r*R,'#bdbbb0');dot(mx+a*R+2,my+b*R+2,r*R*.8,'#cbc9bd')}
+ const k=(t%7)/1.2;if(k<1){x.strokeStyle='rgba(255,255,255,'+(1-k)+')';x.lineWidth=2;const sx=W*(.75-.4*k),sy=H*(.05+.25*k);x.beginPath();x.moveTo(sx,sy);x.lineTo(sx+80,sy-50);x.stroke()}}
+function sea(t){const h=H*.55;x.fillStyle=grad(0,h,'#2b2d6e','#c8607a','#ffc37a');x.fillRect(0,0,W,h);
+ dot(W*.1,h-30,55,'#ffe3a3');x.fillStyle=grad(h,H,'#1b7f93','#06283f');x.fillRect(0,h,W,H-h);
+ for(let i=0;i<26;i++){x.fillStyle='rgba(255,225,160,.35)';const w=20+70*Math.abs(Math.sin(t*1.7+i));x.fillRect(W*.1-w/2+Math.sin(t+i*2)*14,h+i*9,w,2)}
+ for(let l=0;l<5;l++){const base=h+30+l*(H-h)/5;x.beginPath();x.moveTo(0,H);
+  for(let px=0;px<=W+12;px+=12)x.lineTo(px,base+Math.sin(px*.012+t*(1+l*.3)+l*2)*(7+l*3)+Math.sin(px*.031-t*1.6)*3);
+  x.lineTo(W,H);x.fillStyle=`rgba(${20-l*3},${120-l*18},${150-l*16},.6)`;x.fill()}}
+(function loop(ms){requestAnimationFrame(loop);const w=document.body.dataset.wall;c.hidden=w!=='5'&&w!=='6';if(!c.hidden)(w==='5'?moon:sea)(ms/1000)})(0)}
+</script>
 </body>
-</html>
+</html> 
