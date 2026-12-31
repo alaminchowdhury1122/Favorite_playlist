@@ -121,6 +121,10 @@ Use **Import** on another device or browser to add the saved songs. Import uses 
 
 The JSON backup includes song titles, URLs, platforms, artwork, play mode, and added dates.
 
+## Optional Google Sheets sync
+
+Automatic cloud sync setup is available, but the browser sync controls are not yet enabled. Follow [GOOGLE_SHEET_SETUP.md](./GOOGLE_SHEET_SETUP.md) to create the Sheet and deploy the Apps Script Web App. After you provide the deployed Web App URL, the app can be updated with Save and Load buttons.
+
 ## Roadmap
 
 - [ ] Export and import playlist backups
