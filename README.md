@@ -1,60 +1,80 @@
-# The Favourite Playlist of All Time 🎶
+# The Favourite Playlist of All Time
 
-A personal music playlist that runs in the browser, with a 3D old gramophone that comes to life while your song plays.
+A browser-based personal playlist with an interactive 3D gramophone, an animated record, embedded music playback, and a responsive glass-style interface.
 
-**Live link:** https://alaminchowdhury1122.github.io/Favorite_playlist/
+**Live demo:** https://alaminchowdhury1122.github.io/Favorite_playlist/
 
 ## Features
 
-- Add, edit and delete songs
-- Search, and filter by the year a song was added
-- 3D gramophone: the tonearm swings onto the record, the record spins, and the arm returns when the music stops
-- The current song's name on the record label
-- Previous, Play/Pause and Next buttons
-- Keyboard shortcuts for full control
-- Auto-play of the next song (YouTube, direct audio and direct video)
-- YouTube thumbnails as artwork
-- Themes, including Moon and Sea, with your choice remembered
-- Glass-style transparent panels and a layout that adapts to small screens
+- Add, edit, and delete songs
+- Search by title, platform, or URL
+- Filter the playlist by the year a song was added
+- Play YouTube, Spotify, SoundCloud, direct audio, and direct video links
+- Use YouTube thumbnails as song artwork
+- Automatically continue to the next track
+- Shuffle and repeat-one controls
+- Previous, play/pause, next, volume, power, and fullscreen controls
+- Drag the 3D tonearm to play or pause
+- Animated tonearm, spinning record, and current track title on the gramophone label
+- Seven selectable wallpapers: Sunset, Ocean, Forest, Aurora, Galaxy, Moon, and Sea
+- Responsive desktop and mobile layouts
+
+## Player controls
+
+| Control | Action |
+|---|---|
+| Previous | Play the previous song |
+| Play / Pause | Start or pause the selected media |
+| Next | Play the next song |
+| Shuffle | Randomize the next track |
+| Repeat | Replay the current track after it ends |
+| Power | Turn the player controls and playback off or on |
+| Volume | Adjust playback volume |
+| Fullscreen | Expand the player stage |
+| Tonearm | Drag up to play or down to pause |
 
 ## Keyboard shortcuts
 
 | Key | Action |
 |---|---|
 | Space | Play / pause |
-| Right arrow | 5 sec forword |
-| Left arrow | 5 sec backword |
-| Up arrow | Volume up |
-| Down arrow | Volume down |
+| Right arrow | Seek forward 5 seconds |
+| Left arrow | Seek backward 5 seconds |
+| Up arrow | Increase volume |
+| Down arrow | Decrease volume |
+
+Shortcuts are disabled while typing in an input or dialog.
 
 ## Themes
 
-Four wallpapers are available, including the new **Moon** and **Sea** themes. Your choice is remembered in the browser.
+Use the palette button in the top bar to choose between **Sunset**, **Ocean**, **Forest**, **Aurora**, **Galaxy**, **Moon**, and **Sea**. The selected theme is saved in the browser.
+
+Moon and Sea use a live WebGL scenery canvas. The app falls back safely if WebGL or the gramophone model is unavailable.
 
 ## Supported links
 
-| Source | Plays in the page | Play/Pause button and auto-next |
-|---|---|---|
-| YouTube | Yes | Yes |
-| Direct audio (MP3, WAV, OGG, M4A) | Yes | Yes |
-| Direct video (MP4, WebM, OGV) | Yes | Yes |
-| Spotify | Yes | No, use Spotify's own player |
-| SoundCloud | Yes | No, use SoundCloud's own player |
+| Source | Embedded playback | Previous / Next | Auto-next |
+|---|---|---|---|
+| YouTube | Yes | Yes | Yes |
+| Direct audio (`MP3`, `WAV`, `OGG`, `M4A`, `AAC`, `FLAC`) | Yes | Yes | Yes |
+| Direct video (`MP4`, `WebM`, `OGV`) | Yes | Yes | Yes |
+| Spotify | Yes | Yes | No |
+| SoundCloud | Yes | Yes | No |
+| Other URLs | No | N/A | No |
 
-## How to use
+Spotify and SoundCloud continue to follow the behavior of their own embedded players.
 
-1. Click **+ Add Music**.
-2. Enter the song title and paste the link.
-3. Click **Save song**, then click the song to play it.
+## Getting started
 
-## Files
+1. Open the live demo or run the project locally.
+2. Click **+ Add Music**.
+3. Enter a song title and paste a supported media URL.
+4. Click **Save song**.
+5. Select the song to start playback.
 
-| File | Purpose |
-|---|---|
-| `index.html` | The whole app |
-| `old_gramophone.glb` | 3D gramophone model, kept in the same folder as `index.html` |
+The first visit includes ten starter tracks, which can be edited or deleted.
 
-## Run it locally
+## Run locally
 
 ```bash
 git clone https://github.com/alaminchowdhury1122/Favorite_playlist.git
@@ -62,25 +82,41 @@ cd Favorite_playlist
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000. Opening `index.html` by double-clicking will not load the 3D model.
+Then visit http://localhost:8000.
 
-## Tech
+Serve the folder through a local web server. Opening `index.html` directly is not enough to load the 3D gramophone model reliably.
 
-HTML, CSS and JavaScript with [three.js](https://threejs.org/) (loaded from a CDN), with no build step. Hosted on GitHub Pages.
+## Project files
 
-## Your data
+| File | Purpose |
+|---|---|
+| `index.html` | Application markup, styles, playlist logic, and Three.js scene |
+| `old_gramophone.glb` | 3D gramophone model |
 
-Songs are saved in your browser's `localStorage`. They do not sync between devices, and clearing browser data removes them.
+## Technology
+
+- HTML, CSS, and vanilla JavaScript
+- [Three.js](https://threejs.org/) loaded from jsDelivr
+- GLTF / Meshoptimizer loading for the gramophone model
+- WebGL scenery shaders
+- Browser `localStorage`
+- GitHub Pages hosting
+
+## Saved data
+
+Songs and the selected wallpaper are saved in browser `localStorage`. Data stays in the current browser profile and does not synchronize between devices. Clearing site data removes the saved playlist and theme.
 
 ## Roadmap
 
-- [ ] Export and import the playlist as a backup
-- [ ] Shuffle and repeat
+- [ ] Export and import playlist backups
 - [ ] Sync across devices
+- [ ] Custom artwork uploads
 
-## Credits
+## 3D model credit
 
-3D model: [Old Gramophone](https://sketchfab.com/3d-models/old-gramophone-3d997263b04c4f6ea2b0df05ff6c9bfb) by [akselmot](https://sketchfab.com/akselmot), under the [Sketchfab Standard License](https://sketchfab.com/licenses). The model belongs to its creator and is not free to reuse or redistribute from this repository.
+3D model: [Old Gramophone](https://sketchfab.com/3d-models/old-gramophone-3d997263b04c4f6ea2b0df05ff6c9bfb) by [akselmot](https://sketchfab.com/akselmot), under the [Sketchfab Standard License](https://sketchfab.com/licenses).
+
+The model belongs to its creator and is not granted for reuse or redistribution from this repository.
 
 ## Author
 
