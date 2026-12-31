@@ -7,6 +7,8 @@ A browser-based personal playlist with an interactive 3D gramophone, an animated
 ## Features
 
 - Add, edit, and delete songs
+- Export the complete playlist as a portable JSON backup
+- Import a backup with automatic duplicate URL protection
 - Search by title, platform, or URL
 - Filter the playlist by the year a song was added
 - Play YouTube, Spotify, SoundCloud, direct audio, and direct video links
@@ -105,6 +107,19 @@ Serve the folder through a local web server. Opening `index.html` directly is no
 ## Saved data
 
 Songs and the selected wallpaper are saved in browser `localStorage`. Data stays in the current browser profile and does not synchronize between devices. Clearing site data removes the saved playlist and theme.
+
+## Backup and restore
+
+Use the **Export** button to download the playlist as a JSON file. Store that file in Google Drive, OneDrive, or another backup location.
+
+Use **Import** on another device or browser to add the saved songs. Import uses merge behavior:
+
+- Existing songs remain unchanged.
+- Duplicate URLs are skipped.
+- New songs are added.
+- Invalid or missing song entries are ignored.
+
+The JSON backup includes song titles, URLs, platforms, artwork, play mode, and added dates.
 
 ## Roadmap
 
