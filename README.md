@@ -11,10 +11,25 @@ A personal music playlist that runs in the browser, with a 3D old gramophone tha
 - 3D gramophone: the tonearm swings onto the record, the record spins, and the arm returns when the music stops
 - The current song's name on the record label
 - Previous, Play/Pause and Next buttons
+- Keyboard shortcuts for full control
 - Auto-play of the next song (YouTube, direct audio and direct video)
 - YouTube thumbnails as artwork
-- Four wallpapers, with your choice remembered
+- Themes, including Moon and Sea, with your choice remembered
 - Glass-style transparent panels and a layout that adapts to small screens
+
+## Keyboard shortcuts
+
+| Key | Action |
+|---|---|
+| Space | Play / pause |
+| Right arrow | 5 sec forword |
+| Left arrow | 5 sec backword |
+| Up arrow | Volume up |
+| Down arrow | Volume down |
+
+## Themes
+
+Four wallpapers are available, including the new **Moon** and **Sea** themes. Your choice is remembered in the browser.
 
 ## Supported links
 
