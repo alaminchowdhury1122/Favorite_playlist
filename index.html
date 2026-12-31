@@ -255,7 +255,6 @@ function uid(){return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():'so
 function seed(){const now=new Date().toISOString();return starterSongs.map(s=>({...s,id:uid(),added:now,preferredMode:s.kind,art:''}))}
 function loadSongs(){try{const current=localStorage.getItem(KEY);if(current){const data=JSON.parse(current);if(Array.isArray(data))return data}const legacy=localStorage.getItem(LEGACY_KEY);if(legacy){const data=JSON.parse(legacy);if(Array.isArray(data))return data}}catch(e){}return seed()}
 let songs=loadSongs(),activePage='playlist',activeSongId=null;
-function persist(){localStorage.setItem(KEY,JSON.stringify(songs));render()}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function youtubeLink(url){
  try{
@@ -551,4 +550,5 @@ const U=n=>g.getUniformLocation(pr,n),uR=U('R'),uT=U('T'),uM=U('M');let last=0;
  g.uniform2f(uR,W,H);g.uniform1f(uT,(ms/1000)%1000);g.uniform1f(uM,w==='5'?0:1);g.drawArrays(g.TRIANGLES,0,3)})(0)}}
 </script>
 </body>
+<script src="sync.js"></script>
 </html>
