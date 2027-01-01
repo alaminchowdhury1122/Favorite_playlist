@@ -757,12 +757,13 @@ vec3 moonScene(vec2 p){vec2 ce=vec2(R.x*.9,R.y*.23);float r=min(R.x,R.y)*.17;vec
  col+=vec3(.07,.075,.1)*band*smoothstep(.3,.75,dust);
  vec3 st=vec3(star(p,7.,.93)*.45+star(p,7.,.985-band*.12)*band*.5+star(p,19.,.8)*.7+star(p,61.,.72));
  col+=st*mix(vec3(.7,.8,1.),vec3(1.,.86,.68),h(vec3(floor(p/19.),8.)))*smoothstep(1.,1.8,d);
- col+=vec3(.45,.55,.78)*(exp(-max(d-1.,0.)*2.2)*.2+exp(-max(d-1.,0.)*.45)*.09)*(1.1-.5*smoothstep(-1.,1.,u.x));
+ col+=vec3(.52,.67,1.)*(exp(-max(d-1.,0.)*2.2)*.28+exp(-max(d-1.,0.)*.45)*.12)*(1.1-.5*smoothstep(-1.,1.,u.x));
  if(d<1.){vec3 N=vec3(u,sqrt(1.-d*d)),t=normalize(cross(vec3(0,1,0),N)),b=cross(N,t);float e=.006,h0=height(N);
   vec3 nn=normalize(N-t*(height(N+t*e)-h0)/e*.55-b*(height(N+b*e)-h0)/e*.55);
-  float mare=smoothstep(.42,.62,fbm(N*2.1+4.));float alb=mix(.82,.42,mare)+(fbm(N*11.)-.5)*.3;
-  vec3 L=normalize(vec3(-1.,.12,.04));float li=smoothstep(-.06,.1,dot(N,L))*max(dot(nn,L)+.12,0.);
-  vec3 m=vec3(1.,.96,.88)*alb*pow(li,.6)*1.15+vec3(.018,.024,.038)*alb;
+  float mare=smoothstep(.42,.62,fbm(N*2.1+4.));float alb=mix(.96,.76,mare)+(fbm(N*11.)-.5)*.16;
+  vec3 L=normalize(vec3(-1.,.08,.02));float facing=dot(N,L),terminator=smoothstep(-.015,.025,facing);
+  float li=terminator*(.03+.97*max(dot(nn,L),0.));
+  vec3 m=vec3(.92,.95,1.)*alb*(.08+1.08*pow(li,.6))+vec3(.012,.017,.03)*alb;
   col=mix(col,m,smoothstep(1.,1.-1.5/r,d));}
  return col;}
 const vec3 S=normalize(vec3(.36,.09,1.));
@@ -772,9 +773,17 @@ vec3 sky(vec3 d){float y=max(d.y,0.);vec3 c=mix(vec3(.95,.55,.32),vec3(.45,.3,.4
  return mix(c,mix(vec3(.28,.17,.3),vec3(1.,.6,.4),pow(s,4.)),cl*.75*smoothstep(0.,.08,y));}
 float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);
  return mix(mix(h(vec3(i,1.)),h(vec3(i+vec2(1,0),1.)),f.x),mix(h(vec3(i+vec2(0,1),1.)),h(vec3(i+vec2(1,1),1.)),f.x),f.y);}
-float wave(vec2 p,float px){float s=0.,a=.2,f=.35;mat2 m=mat2(.8,.6,-.6,.8);
- for(int i=0;i<9;i++){float k=1.-smoothstep(.25,.8,px*f);vec2 q=p*f*vec2(.7,1.25)+vec2(.25,1.)*T*(.45+sqrt(f)*.35);
-  float v=nz(q+nz(q*.7-T*.2));s+=a*k*(1.-abs(v*2.-1.));p=m*p;f*=1.72;a*=.56;}return s;}
+float wave(vec2 p,float px){float s=0.,a=.5,f=.15;mat2 m=mat2(.8,.6,-.6,.8);
+ for(int i=0;i<8;i++){float k=1.-smoothstep(.2,.7,px*f);vec2 q=p*f;
+  float flow=T*(.42+.18*sqrt(f)),n1=nz(q*.3+vec2(T*.018,-T*.013)),n2=nz(q*.23+vec2(-T*.014,T*.01));
+  float swell=dot(q,vec2(.82,.57))+flow+(n1-.5)*1.3;
+  float crossSwell=dot(q,vec2(-.38,.92))-flow*.78+(n2-.5)*1.05;
+  float crossWave=dot(q,vec2(.56,-.83))+flow*.58+(n1+n2-1.)*.65;
+  s+=a*k*(sin(swell)+.12*sin(2.*swell+.9)+.4*sin(crossSwell)+.18*sin(crossWave));p=m*p;f*=1.82;a*=.54;}
+ float detail=1.-smoothstep(.2,.9,px*1.7),micro=1.-smoothstep(.2,.9,px*4.3);
+ s+=(nz(p*1.7+vec2(T*.06,-T*.08))-.5)*.2*detail;
+ s+=(nz(p*4.3+vec2(-T*.16,T*.12))-.5)*.05*micro;
+ return s;}
 vec3 seaScene(vec2 p){vec3 d=normalize(vec3((p.x-.5*R.x)/R.y,(p.y-.46*R.y)/R.y,1.));
  if(d.y>-.001)return sky(d);
  float cam=2.2,t=cam/-d.y;vec2 w=d.xz*t;float px=t*t/(cam*R.y),e=max(.015,px*.5),h0=wave(w,px);
@@ -783,7 +792,7 @@ vec3 seaScene(vec2 p){vec3 d=normalize(vec3((p.x-.5*R.x)/R.y,(p.y-.46*R.y)/R.y,1
  vec3 deep=vec3(.008,.045,.065)+vec3(.02,.09,.085)*max(h0-.12,0.)*1.6;
  vec3 c=mix(deep,sky(rf),clamp(F,0.,.85));
  float rough=smoothstep(2.,60.,t),g=max(dot(rf,S),0.);
- c+=vec3(1.,.68,.34)*(pow(g,mix(900.,90.,rough))*mix(3.5,.9,rough)+pow(g,30.)*.12);
+ c+=vec3(1.,.72,.46)*(pow(g,mix(500.,48.,rough))*mix(2.,.38,rough)+pow(g,14.)*.045);
  return mix(c,sky(vec3(d.x,.004,d.z)),smoothstep(30.,260.,t));}
 void main(){vec2 p=gl_FragCoord.xy;gl_FragColor=vec4(M<.5?moonScene(p):seaScene(p),1.);}`;
 if(g){const sh=(t,src)=>{const s=g.createShader(t);g.shaderSource(s,src);g.compileShader(s);if(!g.getShaderParameter(s,g.COMPILE_STATUS))console.error(g.getShaderInfoLog(s));return s};
