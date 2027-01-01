@@ -1,6 +1,6 @@
 # Google Sheets Automatic Sync Setup
 
-এই setup-এর মাধ্যমে playlist backup সরাসরি একটি Google Sheet-এর মধ্যে থাকবে। এই প্রথম ধাপে শুধু Google Apps Script deployment তৈরি করা হচ্ছে। পরে app-এর sync UI এবং Web App URL যুক্ত করা হবে।
+এই setup-এর মাধ্যমে playlist backup সরাসরি একটি Google Sheet-এর মধ্যে থাকবে। App-এর **Google Sync** settings-এ Web App URL যোগ করলে playlist পরিবর্তনের পর স্বয়ংক্রিয় backup হবে।
 
 ## 1. Google Sheet তৈরি করুন
 
@@ -15,6 +15,7 @@
 2. ডিফল্ট `Code.gs` ফাইলের contents খুলে দিন।
 3. এই repository-এর `apps_script/Code.gs` ফাইলের সম্পূর্ণ contents পেস্ট করুন।
 4. **Save** করুন।
+5. আগের deployment থাকলে **Deploy > Manage deployments** খুলে edit icon চাপুন, **Version** থেকে **New version** বেছে **Deploy** করুন। পুরোনো deployment URL-ই ব্যবহার করা যাবে।
 
 ## 3. Web App হিসেবে deploy করুন
 
@@ -37,7 +38,7 @@ URL সাধারণত এভাবে শুরু হয়:
 https://script.google.com/macros/s/DEPLOYMENT_ID/exec
 ```
 
-এই URLটি পরে app-এর sync settings-এ বসানো হবে।
+এই URLটি app-এর **☁ Google Sync** settings-এ বসাতে হবে।
 
 ## 5. নিরাপত্তা সতর্কতা
 
@@ -53,17 +54,17 @@ https://script.google.com/macros/s/DEPLOYMENT_ID/exec
 
 ### Read latest backup
 
-Browser `GET` request পাঠাবে:
+App JSONP `GET` request পাঠাবে (যাতে browser cross-origin response পড়তে পারে):
 
 ```text
 https://script.google.com/macros/s/DEPLOYMENT_ID/exec
 ```
 
-Apps Script `Playlist Backups` sheet-এর সর্বশেষ row থেকে latest backup return করবে।
+Apps Script `Playlist Backups` sheet-এর সর্বশেষ row থেকে latest backup return করবে। সাধারণ browser `GET`-এ আগের মতো JSON response-ই থাকবে।
 
 ### Save backup
 
-Browser JSON `POST` request পাঠাবে:
+App `text/plain` body-সহ `POST` পাঠাবে:
 
 ```json
 {
@@ -78,6 +79,8 @@ Browser JSON `POST` request পাঠাবে:
 ```
 
 Apps Script Sheet-এর শেষে একটি নতুন backup row append করবে।
+
+Browser request-এর উত্তর সরাসরি পড়তে পারে না, তাই app পরের JSONP `GET` দিয়ে backup সংরক্ষিত হয়েছে কি না যাচাই করে।
 
 ## Sheet structure
 
@@ -104,13 +107,13 @@ Deployment শেষ হলে browser-এ Web app URL খুলে দেখত
 
 যদি Sheet তৈরি না হয়, Apps Script প্রথম read-এর সময় `Playlist Backups` tab এবং header তৈরি করবে।
 
-## পরবর্তী implementation
+## App-এ sync চালু করা
 
-URL পাওয়া গেলে app-এ যোগ হবে:
+1. App খুলে **☁ Google Sync** চাপুন।
+2. Web App URL বসিয়ে **Connect** চাপুন। প্রথম connect-এ Sheet-এর backup থাকলে playlist-এ merge হবে; না থাকলে বর্তমান playlist প্রথম backup হবে.
+3. পরবর্তী playlist edit/add/delete/import-এর পর app স্বয়ংক্রিয়ভাবে backup করে। **Save now** দিয়ে হাতে sync করা যায়; **Load & merge** দিয়ে Sheet-এর গান যোগ করা যায়।
+4. URL ও last sync সময় ওই browser-এর local storage-এ থাকে। অন্য browser/device-এ URL আলাদা করে configure করুন।
 
-- Google Sync settings
-- Save to Google Sheet
-- Load from Google Sheet
-- Merge restore
-- Last synced timestamp
-- Connection error handling
+## নিরাপত্তা
+
+`Anyone` deployment-এ Web App URL জানা যে কেউ সর্বশেষ backup পড়তে বা নতুন backup row append করতে পারে. Sheet private থাকলেও endpoint-ээр latest backup public হতে পারে. কেবল এমন playlist metadata রাখুন যা endpoint URL জানা কারও কাছে প্রকাশ পেলে সমস্যা হবে না; endpoint URL source code বা public issue-তে রাখবেন না।

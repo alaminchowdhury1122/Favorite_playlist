@@ -161,6 +161,10 @@ body[data-wall="5"] #tt canvas{animation:sail 9s ease-in-out infinite}
 <style>
 .backup-actions{display:flex;gap:8px}.backup-actions .btn{white-space:nowrap}
 @media(max-width:720px){.backup-actions{width:100%;order:3}.backup-actions .btn{flex:1}}
+.sync-note,.sync-last{color:var(--muted);font-size:13px;line-height:1.5}
+.sync-status{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#10101b;font-size:14px;line-height:1.5}
+.sync-status.success{color:#86efac}.sync-status.error{color:#fda4af}.sync-status.busy{color:#c4b5fd}
+.sync-action-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.sync-action-row .btn{flex:1}
 </style>
 </head>
 <body>
@@ -180,6 +184,7 @@ body[data-wall="5"] #tt canvas{animation:sail 9s ease-in-out infinite}
       <div class="backup-actions" aria-label="Playlist backup">
         <button class="btn" id="exportBtn" type="button" title="Download a backup JSON file">↓ Export</button>
         <button class="btn" id="importBtn" type="button" title="Import songs from a backup JSON file">↑ Import</button>
+        <button class="btn" id="googleSyncBtn" type="button" title="Configure Google Sheets automatic backup">☁ Google Sync</button>
         <input id="importFile" type="file" accept=".json,application/json" hidden>
       </div>
       <button class="btn primary" id="addBtn">＋ Add Music</button>
@@ -246,9 +251,27 @@ body[data-wall="5"] #tt canvas{animation:sail 9s ease-in-out infinite}
   </form>
 </dialog>
 
+<dialog id="syncDialog">
+  <h2>Google Sheets Sync</h2>
+  <p class="sync-note">Connect your Apps Script Web App URL. Playlist changes will be backed up automatically, and existing backups will be merged when connecting.</p>
+  <div class="field"><label for="googleScriptUrl">Apps Script Web App URL</label><input id="googleScriptUrl" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="url"></div>
+  <p class="sync-status" id="googleSyncStatus" role="status" aria-live="polite">Not connected.</p>
+  <p class="sync-last" id="googleLastSynced">Last synced: never</p>
+  <div class="sync-action-row">
+    <button class="btn" id="saveToGoogleBtn" type="button">Save now</button>
+    <button class="btn" id="loadFromGoogleBtn" type="button">Load &amp; merge</button>
+  </div>
+  <div class="dialog-actions">
+    <button class="btn danger" id="disconnectGoogleBtn" type="button">Disconnect</button>
+    <div class="dialog-actions-right"><button class="btn" id="closeSyncDialogBtn" type="button">Close</button><button class="btn primary" id="connectGoogleBtn" type="button">Connect</button></div>
+  </div>
+</dialog>
+
 <script>
 const KEY='favouritePlaylistArchive_v3';
 const LEGACY_KEY='favouritePlaylistArchive_v2';
+const GOOGLE_SYNC_URL_KEY='favouritePlaylistGoogleSyncUrl_v1';
+const GOOGLE_LAST_SYNC_KEY='favouritePlaylistGoogleLastSync_v1';
 const $=id=>document.getElementById(id);
 const starterSongs=[
  {title:'Demo Track 01',url:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',platform:'Direct audio',kind:'audio'},
@@ -266,7 +289,7 @@ function uid(){return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():'so
 function seed(){const now=new Date().toISOString();return starterSongs.map(s=>({...s,id:uid(),added:now,preferredMode:s.kind,art:''}))}
 function loadSongs(){try{const current=localStorage.getItem(KEY);if(current){const data=JSON.parse(current);if(Array.isArray(data))return data}const legacy=localStorage.getItem(LEGACY_KEY);if(legacy){const data=JSON.parse(legacy);if(Array.isArray(data))return data}}catch(e){}return seed()}
 let songs=loadSongs(),activePage='playlist',activeSongId=null;
-function persist(){localStorage.setItem(KEY,JSON.stringify(songs));render()}
+function persist(){localStorage.setItem(KEY,JSON.stringify(songs));render();scheduleGoogleBackup()}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function youtubeLink(url){
  try{
@@ -366,6 +389,126 @@ $('importFile').addEventListener('change',async()=>{
   $('importFile').value='';
  }
 });
+let googleSyncTimer=null,googleSyncPromise=null,googleSyncPending=false;
+function configuredGoogleUrl(){
+ try{return localStorage.getItem(GOOGLE_SYNC_URL_KEY)||''}catch(error){return ''}
+}
+function setGoogleSyncStatus(message,state=''){
+ const status=$('googleSyncStatus');status.textContent=message;status.className=`sync-status${state?` ${state}`:''}`;
+}
+function updateGoogleLastSynced(){
+ const value=localStorage.getItem(GOOGLE_LAST_SYNC_KEY);
+ $('googleLastSynced').textContent=value?`Last synced: ${new Date(value).toLocaleString()}`:'Last synced: never';
+}
+function makeBackup(sourceSongs=songs){
+ return{version:BACKUP_VERSION,app:'Favourite Playlist',exportedAt:new Date().toISOString(),songs:sourceSongs.map(song=>({...song}))};
+}
+function getGoogleBackup(){
+ const endpoint=configuredGoogleUrl();
+ if(!endpoint) return Promise.reject(new Error('Add your Apps Script Web App URL and connect first.'));
+ return new Promise((resolve,reject)=>{
+  const callback=`googleSyncCallback_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+  const script=document.createElement('script'),timer=setTimeout(()=>finish(new Error('Google Sheets did not respond. Check the URL and deployment.')),15000);
+  let settled=false;
+  function finish(error,data){
+   if(settled)return;settled=true;clearTimeout(timer);delete window[callback];script.remove();
+   if(error)reject(error);else if(!data||data.ok!==true)reject(new Error(data&&data.error?data.error:'Google Sheets returned an invalid response.'));
+   else resolve(data);
+  }
+  window[callback]=data=>finish(null,data);
+  script.onerror=()=>finish(new Error('Could not reach the Google Sheets Web App.'));
+  const requestUrl=new URL(endpoint);requestUrl.searchParams.set('callback',callback);requestUrl.searchParams.set('_',String(Date.now()));
+  script.src=requestUrl.href;document.head.appendChild(script);
+ });
+}
+async function postGoogleBackup(backup){
+ const endpoint=configuredGoogleUrl();
+ if(!endpoint)throw new Error('Add your Apps Script Web App URL and connect first.');
+ await fetch(endpoint,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'save',backup})});
+ const result=await getGoogleBackup();
+ if(!result.backup||result.backup.exportedAt!==backup.exportedAt)throw new Error('Google Sheets did not confirm the save. Update and redeploy the Apps Script from this repository, then try again.');
+ localStorage.setItem(GOOGLE_LAST_SYNC_KEY,new Date().toISOString());updateGoogleLastSynced();
+}
+function scheduleGoogleBackup(delay=1200){
+ if(!configuredGoogleUrl())return;
+ clearTimeout(googleSyncTimer);
+ setGoogleSyncStatus('Playlist changed. Automatic backup queued.');
+ googleSyncTimer=setTimeout(()=>{
+  saveToGoogleSheet().catch(error=>setGoogleSyncStatus(`Backup failed: ${error.message}`,'error'));
+ },delay);
+}
+async function saveToGoogleSheet(){
+ if(googleSyncPromise){googleSyncPending=true;return googleSyncPromise}
+ clearTimeout(googleSyncTimer);
+ googleSyncPromise=(async()=>{
+  setGoogleSyncStatus('Saving playlist to Google Sheets…','busy');
+  const backup=makeBackup();
+  await postGoogleBackup(backup);
+  setGoogleSyncStatus('Backup saved to Google Sheets.','success');
+ })();
+ try{await googleSyncPromise}
+ finally{
+  googleSyncPromise=null;
+  if(googleSyncPending){googleSyncPending=false;scheduleGoogleBackup(0)}
+ }
+}
+function mergeRemoteSongs(remoteBackup){
+ if(!remoteBackup||!Array.isArray(remoteBackup.songs))throw new Error('The Google Sheets backup has an invalid format.');
+ const imported=remoteBackup.songs.map(validateBackupSong).filter(Boolean);
+ if(remoteBackup.songs.length&&!imported.length)throw new Error('The Google Sheets backup contains no valid songs.');
+ const existingKeys=new Set(songs.map(song=>backupUrlKey(song.url)));
+ let added=0;
+ for(const song of imported){
+  const key=backupUrlKey(song.url);
+  if(existingKeys.has(key))continue;
+  existingKeys.add(key);songs.push(song);added++;
+ }
+ if(added){persist();populateYears()}
+ return added;
+}
+async function loadAndMergeGoogleBackup(){
+ if(googleSyncPromise)await googleSyncPromise;
+ setGoogleSyncStatus('Loading the latest Google Sheets backup…','busy');
+ const result=await getGoogleBackup();
+ const added=result.backup?mergeRemoteSongs(result.backup):0;
+ await saveToGoogleSheet();
+ setGoogleSyncStatus(result.backup?`Loaded and merged ${added} song${added===1?'':'s'}; backup is up to date.`:'Connected. Your playlist was saved as the first backup.','success');
+}
+function validGoogleScriptUrl(value){
+ let endpoint;
+ try{endpoint=new URL(value.trim())}catch(error){throw new Error('Enter a valid Apps Script Web App URL.')}
+ if(endpoint.protocol!=='https:'||endpoint.hostname!=='script.google.com'||!/^\/macros\/s\/[^/]+\/exec\/?$/.test(endpoint.pathname))throw new Error('Use the deployed https://script.google.com/macros/s/.../exec URL.');
+ return`${endpoint.origin}${endpoint.pathname.replace(/\/$/,'')}`;
+}
+$('googleSyncBtn').onclick=()=>{
+ $('googleScriptUrl').value=configuredGoogleUrl();
+ updateGoogleLastSynced();
+ if(!configuredGoogleUrl())setGoogleSyncStatus('Not connected.');
+ $('syncDialog').showModal();
+};
+$('closeSyncDialogBtn').onclick=()=>$('syncDialog').close();
+$('connectGoogleBtn').onclick=async()=>{
+ try{
+  const endpoint=validGoogleScriptUrl($('googleScriptUrl').value);
+  localStorage.setItem(GOOGLE_SYNC_URL_KEY,endpoint);
+  clearTimeout(googleSyncTimer);
+  $('connectGoogleBtn').disabled=true;
+  await loadAndMergeGoogleBackup();
+ }catch(error){setGoogleSyncStatus(error.message,'error')}
+ finally{$('connectGoogleBtn').disabled=false}
+};
+$('saveToGoogleBtn').onclick=()=>saveToGoogleSheet().catch(error=>setGoogleSyncStatus(`Backup failed: ${error.message}`,'error'));
+$('loadFromGoogleBtn').onclick=()=>loadAndMergeGoogleBackup().catch(error=>setGoogleSyncStatus(`Load failed: ${error.message}`,'error'));
+$('disconnectGoogleBtn').onclick=()=>{
+ localStorage.removeItem(GOOGLE_SYNC_URL_KEY);clearTimeout(googleSyncTimer);googleSyncPending=false;
+ $('googleScriptUrl').value='';setGoogleSyncStatus('Disconnected. Your Google Sheet backup was not deleted.');
+};
+function initializeGoogleSync(){
+ updateGoogleLastSynced();
+ if(!configuredGoogleUrl())return;
+ $('googleScriptUrl').value=configuredGoogleUrl();
+ loadAndMergeGoogleBackup().catch(error=>setGoogleSyncStatus(`Sync failed: ${error.message}`,'error'));
+}
 function audioMode(s){
  const direct=/\.(mp3|wav|ogg|m4a|aac|flac)(\?|#|$)/i.test(s.url)||s.platform==='Direct audio';
  $('playerDisc').classList.remove('spin');
@@ -395,6 +538,7 @@ document.addEventListener('fullscreenchange',()=>{const active=!!document.fullsc
 // Reuse any saved collection from the previous prototype version, or seed ten demo entries on first use.
 if(!localStorage.getItem(KEY))localStorage.setItem(KEY,JSON.stringify(songs));
 populateYears();render();setPage('playlist');
+initializeGoogleSync();
 // gramophone, controls, wallpapers
 let shuffle=false,repeat=false,power=true,vol=.8;
 const media=()=>$('playerStage').querySelector('audio,video'),frame=()=>$('playerStage').querySelector('iframe');

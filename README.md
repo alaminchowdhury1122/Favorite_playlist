@@ -123,7 +123,7 @@ The JSON backup includes song titles, URLs, platforms, artwork, play mode, and a
 
 ## Optional Google Sheets sync
 
-Automatic cloud sync setup is available, but the browser sync controls are not yet enabled. Follow [GOOGLE_SHEET_SETUP.md](./GOOGLE_SHEET_SETUP.md) to create the Sheet and deploy the Apps Script Web App. After you provide the deployed Web App URL, the app can be updated with Save and Load buttons.
+Configure the Apps Script Web App URL using **Google Sync** to enable automatic backups after playlist changes, plus manual save and merge-load actions. Follow [GOOGLE_SHEET_SETUP.md](./GOOGLE_SHEET_SETUP.md) to deploy the required Apps Script. The URL is stored in the current browser's local storage; configure it separately on other devices.
 
 ## Roadmap
 

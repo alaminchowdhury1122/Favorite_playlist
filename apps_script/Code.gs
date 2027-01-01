@@ -1,8 +1,16 @@
 const SHEET_NAME = 'Playlist Backups';
 
-function jsonResponse(payload) {
+function jsonResponse(payload, callback) {
+  const json = JSON.stringify(payload);
+
+  if (callback && /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(callback)) {
+    return ContentService
+      .createTextOutput(`${callback}(${json});`)
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+
   return ContentService
-    .createTextOutput(JSON.stringify(payload))
+    .createTextOutput(json)
     .setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -21,13 +29,14 @@ function getBackupSheet() {
   return sheet;
 }
 
-function doGet() {
+function doGet(request) {
   try {
     const sheet = getBackupSheet();
     const lastRow = sheet.getLastRow();
+    const callback = request && request.parameter && request.parameter.callback;
 
     if (lastRow < 2) {
-      return jsonResponse({ ok: true, backup: null });
+      return jsonResponse({ ok: true, backup: null }, callback);
     }
 
     const values = sheet.getRange(lastRow, 1, 1, 5).getValues()[0];
@@ -42,9 +51,10 @@ function doGet() {
         version: values[2],
         songCount: values[3]
       }
-    });
+    }, callback);
   } catch (error) {
-    return jsonResponse({ ok: false, error: error.message });
+    const callback = request && request.parameter && request.parameter.callback;
+    return jsonResponse({ ok: false, error: error.message }, callback);
   }
 }
 
