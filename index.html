@@ -751,17 +751,19 @@ float crater(vec3 p,float k){vec3 q=p*k,i=floor(q);float v=0.;for(int x=-1;x<2;x
 float height(vec3 p){return crater(p,3.)*.55+crater(p,8.)*.6+crater(p,19.)*.6+fbm(p*9.)*.025;}
 float star(vec2 p,float cell,float rare){vec2 i=floor(p/cell),f=p-i*cell;float a=h(vec3(i,cell));if(a<rare)return 0.;
  vec2 c=1.+vec2(h(vec3(i,1.)),h(vec3(i,2.)))*(cell-2.);float b=pow(h(vec3(i,3.)),4.);return exp(-dot(f-c,f-c)/(.35+b*1.1))*(.18+b*1.3)*(.88+.12*sin(T*(1.+a*3.)+a*90.));}
-vec3 moonScene(vec2 p){vec2 ce=vec2(R.x*.9,R.y*.23);float r=min(R.x,R.y)*.17;vec2 u=(p-ce)/r;float d=length(u);
+vec3 moonScene(vec2 p){float r=min(R.x,R.y)*.17;vec2 ce=vec2(R.x-r*1.22,R.y*.23);vec2 u=(p-ce)/r;float d=length(u);
  vec3 col=mix(vec3(.018,.028,.055),vec3(.002,.004,.012),p.y/R.y);
- float band=exp(-pow((p.y-R.y*.35-p.x*.32)/(R.y*.2),2.)),dust=fbm(vec3(p/R.y*7.,3.));
- col+=vec3(.07,.075,.1)*band*smoothstep(.3,.75,dust);
- vec3 st=vec3(star(p,7.,.93)*.45+star(p,7.,.985-band*.12)*band*.5+star(p,19.,.8)*.7+star(p,61.,.72));
+ float cloudBase=fbm(vec3(p/R.y*2.8+vec2(T*.004,-T*.002),2.));
+ float cloudDetail=fbm(vec3(p/R.y*6.5+vec2(-T*.006,T*.004),5.));
+ float clouds=smoothstep(.52,.72,cloudBase*.72+cloudDetail*.28);
+ col+=vec3(.14,.14,.13)*clouds;
+ vec3 st=vec3(star(p,7.,.93)*.22+star(p,7.,.985-clouds*.08)*clouds*.16+star(p,19.,.8)*.32+star(p,61.,.72)*.5);
  col+=st*mix(vec3(.7,.8,1.),vec3(1.,.86,.68),h(vec3(floor(p/19.),8.)))*smoothstep(1.,1.8,d);
- col+=vec3(.52,.67,1.)*(exp(-max(d-1.,0.)*2.2)*.28+exp(-max(d-1.,0.)*.45)*.12)*(1.1-.5*smoothstep(-1.,1.,u.x));
+ col+=vec3(.48,.49,.46)*(exp(-max(d-1.,0.)*2.2)*.3+exp(-max(d-1.,0.)*.45)*.15)*(1.1-.5*smoothstep(-1.,1.,u.x));
  if(d<1.){vec3 N=vec3(u,sqrt(1.-d*d)),t=normalize(cross(vec3(0,1,0),N)),b=cross(N,t);float e=.006,h0=height(N);
   vec3 nn=normalize(N-t*(height(N+t*e)-h0)/e*.55-b*(height(N+b*e)-h0)/e*.55);
   float mare=smoothstep(.42,.62,fbm(N*2.1+4.));float alb=mix(.96,.76,mare)+(fbm(N*11.)-.5)*.16;
-  vec3 L=normalize(vec3(-1.,.08,.02));float facing=dot(N,L),terminator=smoothstep(-.015,.025,facing);
+  vec3 L=normalize(vec3(-.9,.08,-.43));float facing=dot(N,L),terminator=smoothstep(-.015,.025,facing);
   float li=terminator*(.03+.97*max(dot(nn,L),0.));
   vec3 m=vec3(.92,.95,1.)*alb*(.08+1.08*pow(li,.6))+vec3(.012,.017,.03)*alb;
   col=mix(col,m,smoothstep(1.,1.-1.5/r,d));}
