@@ -163,8 +163,11 @@ body[data-wall="5"] #tt canvas{animation:sail 9s ease-in-out infinite}
 .topbar-main{display:flex;align-items:center;gap:14px;width:100%}
 .topbar-main .search{flex:1;min-width:200px}
 .topbar-tools{display:flex;align-items:center;gap:12px;flex-shrink:0}
-.backup-actions{display:flex;gap:8px}.backup-actions .btn{white-space:nowrap}
-@media(max-width:720px){.topbar-main{flex-wrap:wrap}.topbar-tools{flex-wrap:wrap}.backup-actions{width:auto;order:0}.backup-actions .btn{flex:0 0 auto}}
+.backup-menu-wrap{position:relative}
+.backup-actions{position:absolute;top:calc(100% + 8px);right:0;z-index:30;display:grid;gap:7px;min-width:180px;padding:8px;border:1px solid var(--line);border-radius:11px;background:#151522;box-shadow:0 12px 30px #000b}
+.backup-actions[hidden]{display:none}
+.backup-actions .btn{width:100%;text-align:left;white-space:nowrap}
+@media(max-width:720px){.topbar-main{flex-wrap:wrap}.topbar-tools{flex-wrap:wrap}}
 @media(max-width:430px){.topbar-main{align-items:stretch;flex-direction:column}.topbar-main .search{width:100%}.topbar-main #addBtn{width:100%}.topbar-tools{width:100%;flex-wrap:wrap}}
 .sync-note,.sync-last{color:var(--muted);font-size:13px;line-height:1.5}
 .sync-status{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#10101b;font-size:14px;line-height:1.5}
@@ -188,13 +191,16 @@ body[data-wall="5"] #tt canvas{animation:sail 9s ease-in-out infinite}
         <div class="search"><input id="search" placeholder="Search your playlist..." aria-label="Search playlist"></div>
         <button class="btn primary" id="addBtn">＋ Add Music</button>
         <div class="topbar-tools">
-          <div class="walls" id="walls"></div>
-          <div class="backup-actions" aria-label="Playlist backup">
-            <button class="btn" id="exportBtn" type="button" title="Download a backup JSON file">↓ Export</button>
-            <button class="btn" id="importBtn" type="button" title="Import songs from a backup JSON file">↑ Import</button>
-            <button class="btn" id="googleSyncBtn" type="button" title="Configure Google Sheets automatic backup">☁ Google Sync</button>
-            <input id="importFile" type="file" accept=".json,application/json" hidden>
+          <div class="backup-menu-wrap">
+            <button class="btn" id="backupMenuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="backupActions">Backup ▾</button>
+            <div class="backup-actions" id="backupActions" aria-label="Backup actions" hidden>
+              <button class="btn" id="exportBtn" type="button" title="Download a backup JSON file">↓ Export</button>
+              <button class="btn" id="importBtn" type="button" title="Import songs from a backup JSON file">↑ Import</button>
+              <button class="btn" id="googleSyncBtn" type="button" title="Configure Google Sheets automatic backup">☁ Google Sync</button>
+              <input id="importFile" type="file" accept=".json,application/json" hidden>
+            </div>
           </div>
+          <div class="walls" id="walls"></div>
         </div>
       </div>
     </div>
@@ -329,6 +335,18 @@ function render(){
 }
 function setPage(page){activePage=page;$('homePage').classList.toggle('active',page==='home');$('playlistPage').classList.toggle('active',page==='playlist');document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));if(page==='playlist')populateYears();render()}
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.page)));
+$('backupMenuBtn').onclick=()=>{
+ const actions=$('backupActions'),open=actions.hidden;
+ actions.hidden=!open;$('backupMenuBtn').setAttribute('aria-expanded',String(open));
+};
+document.addEventListener('click',event=>{
+ if(!event.target.closest('.backup-menu-wrap')||event.target.closest('.backup-actions button')){
+  $('backupActions').hidden=true;$('backupMenuBtn').setAttribute('aria-expanded','false');
+ }
+});
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'){$('backupActions').hidden=true;$('backupMenuBtn').setAttribute('aria-expanded','false')}
+});
 $('viewPlaylistBtn').onclick=()=>setPage('playlist');
 function addSong(){$('songForm').reset();$('songId').value='';$('dialogTitle').textContent='Add to My Playlist';$('deleteInEditBtn').hidden=true;$('addedDateField').hidden=true;$('songDialog').showModal()}
 function editSong(id){const s=songs.find(x=>x.id===id);if(!s)return;$('songId').value=s.id;$('title').value=s.title;$('url').value=s.url;$('addedDate').value=fmtDate(s.added);$('addedDateField').hidden=false;$('deleteInEditBtn').hidden=false;$('dialogTitle').textContent='Edit Song Details';$('songDialog').showModal()}
