@@ -7,7 +7,8 @@ A browser-based music and video playlist with a 3D gramophone player, animated r
 ## Features
 
 - Add, edit, and delete playlist items
-- Search by title, platform, or URL
+- Search by title, platform, or URL; search YouTube when there is no playlist match
+- Add YouTube search results to the playlist
 - Filter songs by the year they were added
 - Play supported YouTube, Spotify, SoundCloud, direct audio, and direct video links
 - Use YouTube video thumbnails as playlist artwork
@@ -29,6 +30,16 @@ The app starts with sample tracks on first use. Edit or delete them to make the 
 4. Select a playlist item to play it.
 
 Use the **Backup** menu for **Export**, **Import**, and **Google Sync**.
+
+## YouTube search
+
+When a search has no match in the playlist, the app can show YouTube video results and let you add a result to the playlist. This uses the YouTube Data API v3 and requires your own API key:
+
+1. In Google Cloud Console, create or select a project and enable **YouTube Data API v3**.
+2. Create an API key. Restrict it to the app's website referrer (and `http://localhost:8000/*` if testing locally) and to **YouTube Data API v3**.
+3. Search for a song that is not in your playlist, select **Set up YouTube search**, and save the key.
+
+The key is saved in that browser's local storage and is not included in playlist backups. Browser-based apps cannot keep API keys secret, so set both the website and API restrictions in Google Cloud Console. Search is performed only when there is no matching playlist item.
 
 ## Supported media
 

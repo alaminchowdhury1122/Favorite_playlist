@@ -174,6 +174,15 @@ body[data-wall="5"] #tt canvas{animation:sail 9s ease-in-out infinite}
 .sync-status{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#10101b;font-size:14px;line-height:1.5}
 .sync-status.success{color:#86efac}.sync-status.error{color:#fda4af}.sync-status.busy{color:#c4b5fd}
 .sync-action-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.sync-action-row .btn{flex:1}
+.youtube-results{display:grid;gap:9px;margin-top:12px}
+.youtube-result{display:grid;grid-template-columns:112px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px;border:1px solid var(--line);border-radius:10px;background:#171625}
+.youtube-result img{width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
+.youtube-result-title{display:block;color:var(--cream);font-weight:bold;text-decoration:none}
+.youtube-result-meta,.youtube-search-note{display:block;margin-top:5px;color:var(--muted);font-size:13px;line-height:1.45}
+.youtube-search-note{padding:12px;border:1px solid var(--line);border-radius:8px}
+.youtube-result-actions{display:flex;gap:7px;align-items:center}
+.youtube-result-actions a{color:var(--gold2);font-size:13px;white-space:nowrap}
+@media(max-width:520px){.youtube-result{grid-template-columns:84px minmax(0,1fr)}.youtube-result img{width:84px}.youtube-result-actions{grid-column:2;flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -234,6 +243,7 @@ body[data-wall="5"] #tt canvas{animation:sail 9s ease-in-out infinite}
             </div>
           </div>
           <div class="song-list" id="songList"></div>
+          <div class="youtube-results" id="youtubeSearchResults" aria-live="polite" hidden></div>
         </section>
       </div>
     </section>
@@ -283,11 +293,25 @@ body[data-wall="5"] #tt canvas{animation:sail 9s ease-in-out infinite}
   </div>
 </dialog>
 
+<dialog id="youtubeApiKeyDialog">
+  <form id="youtubeApiKeyForm">
+    <h2>YouTube Search Setup</h2>
+    <p class="sync-note">Add a YouTube Data API v3 key to show YouTube results here when your playlist has no match. The key is saved only in this browser.</p>
+    <p class="sync-note">This is a browser-based app, so the key is visible to visitors. Restrict it in Google Cloud Console to your app's website referrer and the YouTube Data API v3.</p>
+    <div class="field"><label for="youtubeApiKey">YouTube Data API key</label><input id="youtubeApiKey" type="password" required autocomplete="off" placeholder="Paste your API key"></div>
+    <div class="dialog-actions">
+      <button type="button" class="btn" id="cancelYoutubeApiKeyBtn">Cancel</button>
+      <div class="dialog-actions-right"><button class="btn primary" type="submit">Save key</button></div>
+    </div>
+  </form>
+</dialog>
+
 <script>
 const KEY='favouritePlaylistArchive_v3';
 const LEGACY_KEY='favouritePlaylistArchive_v2';
 const GOOGLE_SYNC_URL_KEY='favouritePlaylistGoogleSyncUrl_v1';
 const GOOGLE_LAST_SYNC_KEY='favouritePlaylistGoogleLastSync_v1';
+const YOUTUBE_API_KEY='favouritePlaylistYouTubeApiKey_v1';
 const $=id=>document.getElementById(id);
 const starterSongs=[
  {title:'Demo Track 01',url:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',platform:'Direct audio',kind:'audio'},
@@ -325,15 +349,93 @@ function card(s){return `<article class="recent-card"><div class="art">${artwork
 function populateYears(){const sel=$('yearFilter'),selected=sel.value||'all';const years=new Set();songs.forEach(s=>{const y=new Date(s.added).getFullYear();if(!Number.isNaN(y))years.add(y)});const ordered=[...years].sort((a,b)=>b-a);sel.innerHTML='<option value="all">All years</option>'+ordered.map(y=>`<option value="${y}">${y}</option>`).join('');sel.value=ordered.includes(Number(selected))?selected:'all'}
 function render(){
  const q=$('search').value.trim().toLowerCase(),year=$('yearFilter').value||'all';
- const filtered=songs.filter(s=>`${s.title} ${s.platform} ${s.url}`.toLowerCase().includes(q)&&(year==='all'||new Date(s.added).getFullYear()===Number(year)));
+ const matchingSongs=songs.filter(s=>`${s.title} ${s.platform} ${s.url}`.toLowerCase().includes(q));
+ const filtered=matchingSongs.filter(s=>year==='all'||new Date(s.added).getFullYear()===Number(year));
  const latest=[...songs].sort((a,b)=>new Date(b.added)-new Date(a.added));
  $('totalCount').textContent=songs.length;
  $('audioCount').textContent=songs.filter(s=>(s.preferredMode||s.kind)==='audio').length;
  $('yearCount').textContent=songs.length?new Date(latest[0].added).getFullYear():new Date().getFullYear();
  $('count').textContent=`(${filtered.length} songs)`;
- $('songList').innerHTML=filtered.length?filtered.map(s=>`<div class="song"><button class="song-main" data-song-action="play" data-song-id="${esc(s.id)}" aria-label="Play ${esc(s.title)}"><div class="thumb">${artwork(s)}</div><span><span class="song-title">${esc(s.title)}</span><span class="song-meta">${esc(s.platform)} · Added ${fmtDate(s.added)}</span></span></button><div class="actions"><details class="song-menu"><summary aria-label="More actions for ${esc(s.title)}" title="More options">⋮</summary><div class="action-menu"><button type="button" data-song-action="edit" data-song-id="${esc(s.id)}">Edit</button><button type="button" class="delete" data-song-action="delete" data-song-id="${esc(s.id)}">Delete</button></div></details></div></div>`).join(''):'<div class="empty">No songs match this search or year. Add a song to your playlist.</div>';
+ $('songList').innerHTML=filtered.length?filtered.map(s=>`<div class="song"><button class="song-main" data-song-action="play" data-song-id="${esc(s.id)}" aria-label="Play ${esc(s.title)}"><div class="thumb">${artwork(s)}</div><span><span class="song-title">${esc(s.title)}</span><span class="song-meta">${esc(s.platform)} · Added ${fmtDate(s.added)}</span></span></button><div class="actions"><details class="song-menu"><summary aria-label="More actions for ${esc(s.title)}" title="More options">⋮</summary><div class="action-menu"><button type="button" data-song-action="edit" data-song-id="${esc(s.id)}">Edit</button><button type="button" class="delete" data-song-action="delete" data-song-id="${esc(s.id)}">Delete</button></div></details></div></div>`).join(''):'<div class="empty">No songs match this search or year.</div>';
  $('recentGrid').innerHTML=latest.slice(0,3).map(card).join('')||'<div class="empty">Your playlist is empty. Add your first song.</div>';
+ if(!q||matchingSongs.length)$('youtubeSearchResults').hidden=true;
 }
+let youtubeSearchTimer=null,youtubeSearchController=null,youtubeSearchQuery='';
+function youtubeSearchMessage(message,actionLabel=''){
+ const action=actionLabel?` <button type="button" class="btn" id="configureYoutubeSearchBtn">${esc(actionLabel)}</button>`:'';
+ $('youtubeSearchResults').innerHTML=`<div class="youtube-search-note" role="status">${esc(message)}${action}</div>`;
+}
+function openYoutubeApiKeyDialog(){
+ $('youtubeApiKey').value=localStorage.getItem(YOUTUBE_API_KEY)||'';
+ $('youtubeApiKeyDialog').showModal();
+}
+function requestYoutubeSearch(){
+ const query=$('search').value.trim();
+ clearTimeout(youtubeSearchTimer);
+ if(youtubeSearchController){youtubeSearchController.abort();youtubeSearchController=null}
+ const matches=songs.some(s=>`${s.title} ${s.platform} ${s.url}`.toLowerCase().includes(query.toLowerCase()));
+ if(!query||matches){youtubeSearchQuery='';$('youtubeSearchResults').hidden=true;return}
+ youtubeSearchQuery=query;
+ $('youtubeSearchResults').hidden=false;
+ const apiKey=localStorage.getItem(YOUTUBE_API_KEY)||'';
+ if(!apiKey){youtubeSearchMessage('No playlist match. Set up YouTube search to find videos here.','Set up YouTube search');return}
+ youtubeSearchMessage('No playlist match. Searching YouTube…');
+ youtubeSearchTimer=setTimeout(()=>searchYoutubeVideos(query,apiKey),350);
+}
+async function searchYoutubeVideos(query,apiKey){
+ const controller=new AbortController();
+ youtubeSearchController=controller;
+ try{
+  const params=new URLSearchParams({part:'snippet',type:'video',maxResults:'8',q:query,key:apiKey});
+  const response=await fetch(`https://www.googleapis.com/youtube/v3/search?${params}`,{signal:controller.signal});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error&&data.error.message?data.error.message:`YouTube search failed (${response.status}).`);
+  if(controller.signal.aborted||query!==youtubeSearchQuery)return;
+  const results=Array.isArray(data.items)?data.items.filter(item=>item.id&&item.id.videoId&&item.snippet):[];
+  if(!results.length){youtubeSearchMessage('No YouTube videos found for this search.');return}
+  $('youtubeSearchResults').innerHTML=results.map(item=>{
+   const id=String(item.id.videoId),title=String(item.snippet.title||'Untitled video'),channel=String(item.snippet.channelTitle||'YouTube');
+   const thumbnail=item.snippet.thumbnails&&((item.snippet.thumbnails.medium||item.snippet.thumbnails.default||{}).url);
+   const videoUrl=`https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
+   return `<article class="youtube-result"><img src="${esc(thumbnail||`https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`)}" alt=""><div><a class="youtube-result-title" href="${videoUrl}" target="_blank" rel="noopener noreferrer">${esc(title)}</a><span class="youtube-result-meta">${esc(channel)}</span></div><div class="youtube-result-actions"><button type="button" class="btn" data-youtube-action="add" data-video-id="${esc(id)}" data-video-title="${esc(title)}">＋ Add</button><a href="${videoUrl}" target="_blank" rel="noopener noreferrer">Watch</a></div></article>`;
+  }).join('');
+ }catch(error){
+  if(error.name==='AbortError')return;
+  if(query!==youtubeSearchQuery)return;
+  youtubeSearchMessage(`YouTube search failed: ${error.message}`,'Check API key');
+ }finally{
+  if(youtubeSearchController===controller)youtubeSearchController=null;
+ }
+}
+function handleYoutubeSearchAction(event){
+ const button=event.target instanceof Element?event.target.closest('[data-youtube-action="add"]'):null;
+ if(button){
+  const videoId=button.dataset.videoId,title=button.dataset.videoTitle;
+  if(!videoId||!title)return;
+  if(songs.some(song=>youtubeLink(song.url)?.videoId===videoId)){
+   youtubeSearchMessage('This video is already in your playlist.');
+   return;
+  }
+  songs.unshift({id:uid(),title,url:`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`,platform:'YouTube',kind:'video',preferredMode:'video',added:new Date().toISOString(),art:`https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg`});
+  $('search').value='';
+  populateYears();
+  $('yearFilter').value='all';
+  persist();
+  return;
+ }
+ if(event.target instanceof Element&&event.target.closest('#configureYoutubeSearchBtn'))openYoutubeApiKeyDialog();
+}
+$('youtubeSearchResults').addEventListener('click',handleYoutubeSearchAction);
+$('youtubeApiKeyForm').addEventListener('submit',event=>{
+ event.preventDefault();
+ const apiKey=$('youtubeApiKey').value.trim();
+ if(!apiKey)return;
+ try{localStorage.setItem(YOUTUBE_API_KEY,apiKey)}
+ catch(error){youtubeSearchMessage(`Could not save the API key in this browser: ${error.message}`);return}
+ $('youtubeApiKeyDialog').close();
+ requestYoutubeSearch();
+});
+$('cancelYoutubeApiKeyBtn').onclick=()=>$('youtubeApiKeyDialog').close();
 function handleSongAction(event){
  const target=event.target;
  if(!(target instanceof Element))return;
@@ -366,7 +468,7 @@ function addSong(){$('songForm').reset();$('songId').value='';$('dialogTitle').t
 function editSong(id){const s=songs.find(x=>x.id===id);if(!s)return;$('songId').value=s.id;$('title').value=s.title;$('url').value=s.url;$('addedDate').value=fmtDate(s.added);$('addedDateField').hidden=false;$('deleteInEditBtn').hidden=false;$('dialogTitle').textContent='Edit Song Details';$('songDialog').showModal()}
 function deleteSong(id){const s=songs.find(x=>x.id===id);if(s&&confirm(`Delete “${s.title}” from My Playlist?`)){songs=songs.filter(x=>x.id!==id);$('songDialog').close();persist()}}
 $('deleteInEditBtn').onclick=()=>{const id=$('songId').value;if(id)deleteSong(id)};
-$('addBtn').onclick=addSong;$('cancelBtn').onclick=()=>$('songDialog').close();$('search').addEventListener('input',render);$('yearFilter').addEventListener('change',render);
+$('addBtn').onclick=addSong;$('cancelBtn').onclick=()=>$('songDialog').close();$('search').addEventListener('input',()=>{render();requestYoutubeSearch()});$('yearFilter').addEventListener('change',render);
 document.addEventListener('click',e=>{const activeMenu=e.target instanceof Element?e.target.closest('.song-menu'):null;document.querySelectorAll('.song-menu[open]').forEach(menu=>{if(menu!==activeMenu)menu.open=false})});
 $('songForm').addEventListener('submit',e=>{e.preventDefault();const id=$('songId').value,url=$('url').value.trim(),old=songs.find(s=>s.id===id),same=old&&old.url===url,platform=same?old.platform:platformFrom(url);const s={id:id||uid(),title:$('title').value.trim(),url,platform,art:same?old.art:'',added:old?old.added:new Date().toISOString(),preferredMode:youtubeLink(url)||platform==='Direct video'?'video':'audio'};if(old)songs=songs.map(x=>x.id===id?s:x);else songs.unshift(s);$('songDialog').close();persist();setPage('playlist')});
 const BACKUP_VERSION=1;
