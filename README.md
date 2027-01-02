@@ -6,7 +6,7 @@ A browser-based music and video playlist with a 3D gramophone player, animated r
 
 ## Install the app
 
-Open the live app in a supported browser over HTTPS and select **Install app** when it appears. On iPhone or iPad, use **Share > Add to Home Screen**. You can also run the app locally at `http://localhost` for installation testing.
+Open the live app in Brave over HTTPS and select **Install app**. If the browser prompt does not appear, use **⋮ > Save and share > Install page as app**. Close any **Open with Daily Habit Tracker** suggestion first; the installed playlist will have its own **Favourite Playlist** tile in `brave://apps`. On iPhone or iPad, use **Share > Add to Home Screen**. You can also run the app locally at `http://localhost` for installation testing.
 
 The app uses the current `favicon.png` as its install icon, with square 192 px and 512 px versions. Its service worker caches the app shell and gramophone model for repeat visits; media embeds and CDN-hosted libraries still need an internet connection.
 

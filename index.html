@@ -942,22 +942,20 @@ const U=n=>g.getUniformLocation(pr,n),uR=U('R'),uT=U('T'),uM=U('M');let last=0;
   const installButton = document.getElementById('installBtn');
   let installPrompt;
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent);
 
-  if (!standalone && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
-    installButton.hidden = false;
-    installButton.addEventListener('click', () => {
-      alert('To install this app, tap Share, then choose "Add to Home Screen".');
-    });
-  }
-
-  window.addEventListener('beforeinstallprompt', event => {
-    event.preventDefault();
-    installPrompt = event;
-    installButton.hidden = false;
-  });
+  if (!standalone) installButton.hidden = false;
 
   installButton.addEventListener('click', () => {
-    if (!installPrompt) return;
+    if (isIos) {
+      alert('To install this app, tap Share, then choose "Add to Home Screen".');
+      return;
+    }
+
+    if (!installPrompt) {
+      alert('Open the browser menu and choose "Install app" or "Install page as app".');
+      return;
+    }
 
     const prompt = installPrompt;
     installPrompt = null;
@@ -965,6 +963,11 @@ const U=n=>g.getUniformLocation(pr,n),uR=U('R'),uT=U('T'),uM=U('M');let last=0;
       .then(() => prompt.userChoice)
       .then(() => { installButton.hidden = true; })
       .catch(error => console.error('App installation prompt failed:', error));
+  });
+
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    installPrompt = event;
   });
 
   window.addEventListener('appinstalled', () => {
