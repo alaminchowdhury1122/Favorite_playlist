@@ -4,6 +4,12 @@ A browser-based music and video playlist with a 3D gramophone player, animated r
 
 **Live app:** https://alaminchowdhury1122.github.io/Favorite_playlist/
 
+## Install the app
+
+Open the live app in a supported browser over HTTPS and select **Install app** when it appears. On iPhone or iPad, use **Share > Add to Home Screen**. You can also run the app locally at `http://localhost` for installation testing.
+
+The app uses the current `favicon.png` as its install icon, with square 192 px and 512 px versions. Its service worker caches the app shell and gramophone model for repeat visits; media embeds and CDN-hosted libraries still need an internet connection.
+
 ## Features
 
 - Add, edit, and delete playlist items
@@ -133,6 +139,9 @@ The playlist and selected theme are saved in the current browser profile using `
 | [`apps_script/Code.gs`](./apps_script/Code.gs) | Google Apps Script endpoint for Google Sheets backups |
 | [`old_gramophone.glb`](./old_gramophone.glb) | 3D gramophone model |
 | [`favicon.png`](./favicon.png) | Browser tab icon |
+| [`manifest.webmanifest`](./manifest.webmanifest) | Install name, display mode, colors, and icons |
+| [`service-worker.js`](./service-worker.js) | App-shell caching for installed and repeat visits |
+| [`pwa-192.png`](./pwa-192.png), [`pwa-512.png`](./pwa-512.png) | Square install icons based on the favicon |
 
 ## Technology
 

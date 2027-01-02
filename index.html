@@ -7,8 +7,11 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101830">
 <title>The Favourite Playlist of All Time</title>
 <link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="pwa-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#100c08;--panel:#1b140d;--gold:#dca33e;--gold2:#f2c66d;--cream:#f6e8c9;--muted:#b7a17d;--line:#75501f;--red:#a52d20}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 72% 0%,#39220e 0,transparent 42%),var(--bg);color:var(--cream);font-family:Georgia,serif}button,input,select{font:inherit}button{cursor:pointer}
@@ -201,6 +204,7 @@ body[data-wall="5"] #tt canvas{animation:sail 9s ease-in-out infinite}
         <div class="search"><input id="search" placeholder="Search your playlist..." aria-label="Search playlist"></div>
         <button class="btn primary" id="addBtn">＋ Add Music</button>
         <div class="topbar-tools">
+          <button class="btn" id="installBtn" type="button" hidden>↓ Install app</button>
           <div class="backup-menu-wrap">
             <button class="btn" id="backupMenuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="backupActions">Backup ▾</button>
             <div class="backup-actions" id="backupActions" aria-label="Backup actions" hidden>
@@ -932,6 +936,49 @@ const U=n=>g.getUniformLocation(pr,n),uR=U('R'),uT=U('T'),uM=U('M');let last=0;
 (function loop(ms){requestAnimationFrame(loop);const w=document.body.dataset.wall;c.hidden=w!=='5'&&w!=='6';if(c.hidden||ms-last<40)return;last=ms;
  const k=w==='5'?1:.8,W=Math.round(innerWidth*k),H=Math.round(innerHeight*k);if(c.width!==W||c.height!==H){c.width=W;c.height=H;g.viewport(0,0,W,H)}
  g.uniform2f(uR,W,H);g.uniform1f(uT,(ms/1000)%1000);g.uniform1f(uM,w==='5'?0:1);g.drawArrays(g.TRIANGLES,0,3)})(0)}}
+</script>
+<script>
+{
+  const installButton = document.getElementById('installBtn');
+  let installPrompt;
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+  if (!standalone && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
+    installButton.hidden = false;
+    installButton.addEventListener('click', () => {
+      alert('To install this app, tap Share, then choose "Add to Home Screen".');
+    });
+  }
+
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    installPrompt = event;
+    installButton.hidden = false;
+  });
+
+  installButton.addEventListener('click', () => {
+    if (!installPrompt) return;
+
+    const prompt = installPrompt;
+    installPrompt = null;
+    prompt.prompt()
+      .then(() => prompt.userChoice)
+      .then(() => { installButton.hidden = true; })
+      .catch(error => console.error('App installation prompt failed:', error));
+  });
+
+  window.addEventListener('appinstalled', () => {
+    installPrompt = null;
+    installButton.hidden = true;
+  });
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./service-worker.js')
+        .catch(error => console.error('Service worker registration failed:', error));
+    });
+  }
+}
 </script>
 </body>
 </html>
