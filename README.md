@@ -16,6 +16,7 @@ The app uses the current `favicon.png` as its install icon, with square 192 px a
 - Search by title, platform, or URL; search YouTube when there is no playlist match
 - Add YouTube search results to the playlist
 - Play YouTube search results in the app's embedded player
+- Automatically play the next YouTube search result when a searched video ends
 - Filter songs by the year they were added
 - Play supported YouTube, Spotify, SoundCloud, direct audio, and direct video links
 - Use YouTube video thumbnails as playlist artwork
@@ -40,7 +41,7 @@ Use the **Backup** menu for **Export**, **Import**, and **Google Sync**.
 
 ## YouTube search
 
-When a search has no match in the playlist, the app can show YouTube video results. Select a result's title or **Play here** to play it in the app, or select **+ Add** to save it to your playlist. This uses the YouTube Data API v3 and requires your own API key:
+When a search has no match in the playlist, the app can show YouTube video results. Select a result's title or **Play here** to play it in the app; when it ends, the next result from the same search plays automatically. The player's **Previous** and **Next** controls move through those search results too. Select **+ Add** to save a result to your playlist. This uses the YouTube Data API v3 and requires your own API key:
 
 1. In Google Cloud Console, create or select a project and enable **YouTube Data API v3**.
 2. Create an API key. Restrict it to the app's website referrer (and `http://localhost:8000/*` if testing locally) and to **YouTube Data API v3**.
