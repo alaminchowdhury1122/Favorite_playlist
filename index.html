@@ -175,14 +175,14 @@ body[data-wall="5"] #tt canvas{animation:sail 9s ease-in-out infinite}
 .sync-status.success{color:#86efac}.sync-status.error{color:#fda4af}.sync-status.busy{color:#c4b5fd}
 .sync-action-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.sync-action-row .btn{flex:1}
 .youtube-results{display:grid;gap:9px;margin-top:12px}
-.youtube-result{display:grid;grid-template-columns:112px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px;border:1px solid var(--line);border-radius:10px;background:#171625}
-.youtube-result img{width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
-.youtube-result-title{display:block;color:var(--cream);font-weight:bold;text-decoration:none}
+.youtube-result{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;align-items:center;padding:9px;border:1px solid var(--line);border-radius:10px;background:#171625}
+.youtube-result-thumbnail{padding:0;border:0;background:transparent}
+.youtube-result img{display:block;width:84px;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
+.youtube-result-title{display:block;padding:0;border:0;background:transparent;color:var(--cream);font-weight:bold;text-align:left}
 .youtube-result-meta,.youtube-search-note{display:block;margin-top:5px;color:var(--muted);font-size:13px;line-height:1.45}
 .youtube-search-note{padding:12px;border:1px solid var(--line);border-radius:8px}
-.youtube-result-actions{display:flex;gap:7px;align-items:center}
-.youtube-result-actions a{color:var(--gold2);font-size:13px;white-space:nowrap}
-@media(max-width:520px){.youtube-result{grid-template-columns:84px minmax(0,1fr)}.youtube-result img{width:84px}.youtube-result-actions{grid-column:2;flex-wrap:wrap}}
+.youtube-result-actions{grid-column:1/-1;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.youtube-result-actions button{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -396,8 +396,8 @@ async function searchYoutubeVideos(query,apiKey){
   $('youtubeSearchResults').innerHTML=results.map(item=>{
    const id=String(item.id.videoId),title=String(item.snippet.title||'Untitled video'),channel=String(item.snippet.channelTitle||'YouTube');
    const thumbnail=item.snippet.thumbnails&&((item.snippet.thumbnails.medium||item.snippet.thumbnails.default||{}).url);
-   const videoUrl=`https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
-   return `<article class="youtube-result"><img src="${esc(thumbnail||`https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`)}" alt=""><div><a class="youtube-result-title" href="${videoUrl}" target="_blank" rel="noopener noreferrer">${esc(title)}</a><span class="youtube-result-meta">${esc(channel)}</span></div><div class="youtube-result-actions"><button type="button" class="btn" data-youtube-action="add" data-video-id="${esc(id)}" data-video-title="${esc(title)}">＋ Add</button><a href="${videoUrl}" target="_blank" rel="noopener noreferrer">Watch</a></div></article>`;
+   const actionData=`data-video-id="${esc(id)}" data-video-title="${esc(title)}"`;
+   return `<article class="youtube-result"><button type="button" class="youtube-result-thumbnail" data-youtube-action="play" ${actionData} aria-label="Play ${esc(title)} in the player"><img src="${esc(thumbnail||`https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`)}" alt=""></button><div><button type="button" class="youtube-result-title" data-youtube-action="play" ${actionData}>${esc(title)}</button><span class="youtube-result-meta">${esc(channel)}</span></div><div class="youtube-result-actions"><button type="button" class="btn" data-youtube-action="add" ${actionData}>＋ Add</button><button type="button" class="btn" data-youtube-action="play" ${actionData}>▶ Play here</button></div></article>`;
   }).join('');
  }catch(error){
   if(error.name==='AbortError')return;
@@ -408,9 +408,16 @@ async function searchYoutubeVideos(query,apiKey){
  }
 }
 function handleYoutubeSearchAction(event){
- const button=event.target instanceof Element?event.target.closest('[data-youtube-action="add"]'):null;
- if(button){
-  const videoId=button.dataset.videoId,title=button.dataset.videoTitle;
+ const target=event.target instanceof Element?event.target:null;
+ if(target&&target.closest('#configureYoutubeSearchBtn')){openYoutubeApiKeyDialog();return}
+ const button=target&&target.closest('[data-youtube-action]');
+ if(!button)return;
+ const videoId=button.dataset.videoId,title=button.dataset.videoTitle;
+ if(button.dataset.youtubeAction==='play'){
+  if(videoId&&title)playYoutubeSearchResult(videoId,title);
+  return;
+ }
+ if(button.dataset.youtubeAction==='add'){
   if(!videoId||!title)return;
   if(songs.some(song=>youtubeLink(song.url)?.videoId===videoId)){
    youtubeSearchMessage('This video is already in your playlist.');
@@ -423,7 +430,6 @@ function handleYoutubeSearchAction(event){
   persist();
   return;
  }
- if(event.target instanceof Element&&event.target.closest('#configureYoutubeSearchBtn'))openYoutubeApiKeyDialog();
 }
 $('youtubeSearchResults').addEventListener('click',handleYoutubeSearchAction);
 $('youtubeApiKeyForm').addEventListener('submit',event=>{
@@ -674,6 +680,13 @@ function videoMode(s){
  if(s.platform==='Direct video'||/\.(mp4|webm|ogv)(\?|#|$)/i.test(s.url))$('playerStage').innerHTML=`<div class="embed-frame"><video controls autoplay src="${esc(s.url)}"></video></div>`;
  else if(src)$('playerStage').innerHTML=`<div><div class="embed-frame"><iframe src="${esc(src)}" title="${esc(s.title)}" allow="autoplay; encrypted-media; clipboard-write; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${youtube?`<a class="external-link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Open on YouTube ↗</a>`:''}</div>`;
  else {$('playerDisc').classList.remove('spin');$('playerStage').innerHTML='<div class="player-placeholder"><strong>Video playback unavailable</strong>This link does not have a supported player.</div>'}
+}
+function playYoutubeSearchResult(videoId,title){
+ if(!/^[\w-]{11}$/.test(videoId))return;
+ activeSongId=null;
+ $('playerTitle').textContent=title;
+ videoMode({title,url:`https://www.youtube.com/watch?v=${videoId}`,platform:'YouTube',preferredMode:'video'});
+ $('playerDock').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function openPlayer(id){const s=songs.find(x=>x.id===id);if(!s)return;activeSongId=id;$('playerTitle').textContent=s.title;const video=!!youtubeLink(s.url)||s.platform==='Direct video'||/\.(mp4|webm|ogv)(\?|#|$)/i.test(s.url)||/open\.spotify\.com\/(track|album|playlist|episode)|soundcloud\.com\//i.test(s.url)||(s.preferredMode||s.kind)==='video';if(video)videoMode(s);else audioMode(s);$('playerDock').scrollIntoView({behavior:'smooth',block:'nearest'})}
 $('fullscreenBtn').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('playerStage').requestFullscreen()}catch(error){$('playerNote').textContent='Fullscreen is unavailable in this browser.';$('playerNote').hidden=false}};
